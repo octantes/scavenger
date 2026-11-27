@@ -1,0 +1,373 @@
+// wrapper tier - index.html only: studio shell, shelf, drops, dialogs, favicon
+
+import { launchChrome, connect } from './_cdp.mjs';
+import { createServer } from 'http';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join, extname } from 'path';
+
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('  ✗', m); } };
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const indexSrc = readFileSync(join(root, 'index.html'), 'utf8');
+
+const FILES = {
+  '/': 'index.html', '/index.html': 'index.html', '/bookmarklet.js': 'bookmarklet.js',
+  '/patchbay.html': 'patchbay.html', '/assets/noise.webp': 'assets/noise.webp',
+};
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp' };
+let bmFetches = 0;
+const srv = createServer((req, res) => {
+  const name = FILES[req.url.split('?')[0]];
+  if (!name) { res.statusCode = 404; return res.end(); }
+  if (name === 'bookmarklet.js') bmFetches++;
+  try {
+    res.setHeader('content-type', MIME[extname(name)] || 'application/octet-stream');
+    res.end(readFileSync(join(root, name)));
+  } catch { res.statusCode = 404; res.end(); }
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${srv.address().port}`;
+
+const { pageWsUrl, cleanup } = await launchChrome();
+const { ws, send } = await connect(pageWsUrl);
+await send('Page.enable');
+await send('Runtime.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+const uncaught = [];
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.method === 'Runtime.exceptionThrown') uncaught.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const js = async expr => {
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+  if (r.result?.exceptionDetails) return { threw: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text };
+  return r.result?.result?.value;
+};
+const run = async (name, fn) => {
+  try {
+    const r = await fn();
+    ok(Array.isArray(r) && r[0] === true, `${name} (${JSON.stringify(r?.[1] ?? r)})`);
+  } catch (e) { ok(false, `${name} - threw ${e.message}`); }
+};
+const fresh = async (hash = '#studio/drafts') => {
+  await send('Page.navigate', { url: `${base}/index.html?${Date.now()}${hash}` });
+  await wait(1100);
+};
+const reload = async (hash = '#studio/drafts') => {
+  await send('Page.navigate', { url: `${base}/index.html${hash}` });
+  await wait(900);
+};
+const clear = () => js(`(async () => {
+  const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 1); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  await new Promise((res, rej) => { const tx = db.transaction('boards', 'readwrite'); tx.objectStore('boards').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  db.close(); return true;
+})()`);
+const reset = async (hash = '#studio/drafts') => { await fresh(hash); await clear(); await reload(hash); };
+const drop = files => js(`(async () => { const dt = new DataTransfer(); ${files.map(f => `dt.items.add(new File([${f.body}], ${JSON.stringify(f.name)}, { type: ${JSON.stringify(f.type)} }));`).join('')}
+  document.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  await new Promise(r => setTimeout(r, 800));
+  return true;
+})()`);
+const sampleHtml = name => ({ name, type: 'text/html', body: JSON.stringify('<html data-scv-runtime="2.0.0"><body><scv-patchbay></scv-patchbay></body></html>') });
+const flashProbe = `(() => {
+  if (window.top !== window) return;
+  window.__flash = [];
+  const vis = sel => { const e = document.querySelector(sel); if (!e) return false; const s = getComputedStyle(e); return !e.hidden && s.display !== 'none' && s.visibility !== 'hidden'; };
+  const tick = () => {
+    const view = document.querySelector('.view:not([hidden])');
+    window.__flash.push({
+      boot: document.documentElement.classList.contains('booting'),
+      studio: vis('#studio-view'), board: vis('#board-view'),
+      glow: vis('.portal-glow'), noise: vis('.noise'), grid: getComputedStyle(document.body, '::before').visibility !== 'hidden',
+      viewOp: view ? getComputedStyle(view).opacity : '',
+      nb: vis('#new-board'), ib: vis('#import-board'), bm: vis('#studio-bookmarklet'),
+      title: document.getElementById('board-title-display')?.textContent || ''
+    });
+  };
+  const id = setInterval(() => { if (document.getElementById('studio-view')) tick(); }, 5);
+  setTimeout(() => clearInterval(id), 2600);
+})()`;
+
+try {
+  bmFetches = 0;
+  await fresh();
+  await run('bookmarklet.js is fetched once per load', async () => [bmFetches === 1, bmFetches]);
+  await clear();
+  await reload();
+
+  const flashProbeId = (await send('Page.addScriptToEvaluateOnNewDocument', { source: flashProbe })).result.identifier;
+  await run('trash route never paints drafts actions or the bare glow', async () => {
+    await fresh('#studio/trash'); await wait(400);
+    const s = await js(`window.__flash || []`);
+    const last = s[s.length - 1];
+    const booting = s.filter(x => x.boot);
+    return [s.length > 0 && booting.length > 0 && booting.every(x => !x.studio && !x.glow && !x.noise && !x.grid) && s.every(x => !x.nb && !x.ib) && !!last && last.studio && !last.boot && !last.glow && !last.noise && !last.grid && !last.nb && !last.ib, { samples: s.length, first: s[0], last }];
+  });
+  await run('empty drafts never paints the topbar bookmarklet', async () => {
+    await fresh('#studio/drafts'); await wait(400);
+    const s = await js(`window.__flash || []`);
+    const last = s[s.length - 1];
+    return [s.length > 0 && s.every(x => !x.bm) && !!last && last.studio && !last.boot && !last.glow && !last.noise && !last.grid && !last.bm, { samples: s.length, last }];
+  });
+  await run('surface fades in as one unit after boot', async () => {
+    await fresh('#studio/drafts'); await wait(400);
+    const s = await js(`window.__flash || []`);
+    const fading = s.filter(x => x.viewOp !== '' && Number(x.viewOp) > 0 && Number(x.viewOp) < 1);
+    const last = s[s.length - 1];
+    const noiseOp = await js(`getComputedStyle(document.querySelector('.noise')).opacity`);
+    return [fading.length > 0 && !!last && last.viewOp === '1' && noiseOp === '0.065', { samples: s.length, fading: fading.length, noiseOp, last }];
+  });
+  await run('board reload never paints the default title or glow shape', async () => {
+    await clear(); await reload('#studio/drafts');
+    await drop([sampleHtml('Flash Board.html')]);
+    const id = await js(`decodeURIComponent(location.hash.split('/').pop())`);
+    await fresh('#board/' + encodeURIComponent(id)); await wait(400);
+    const s = await js(`window.__flash || []`);
+    const visible = s.filter(x => x.board && !x.boot);
+    const last = s[s.length - 1];
+    return [visible.length > 0 && visible.every(x => x.title === 'Flash Board') && !!last && last.title === 'Flash Board' && !last.glow && !last.noise && !last.grid, { samples: s.length, first: visible[0] || null, last }];
+  });
+  await run('landing restores its background layers after an app route', async () => {
+    await fresh(''); await wait(400);
+    const s = await js(`window.__flash || []`);
+    const last = s[s.length - 1];
+    return [!!last && !last.boot && !last.studio && !last.board && last.glow && last.noise && last.grid, { samples: s.length, last }];
+  });
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: flashProbeId });
+  await clear(); await reload();
+
+  await run('shelf header is one 34px row with right-aligned actions', async () => {
+    const r = await js(`(() => { const rect = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), shown: getComputedStyle(e).display !== 'none' }; };
+      return { head: rect('.shelf-head'), title: rect('.shelf-head h2'), nb: rect('#new-board'), ib: rect('#import-board'), et: rect('#empty-trash'), en: rect('#empty-new'), eb: rect('#empty-bm'), inline: [...document.querySelectorAll('[style]')].filter(e => !e.classList.contains('screen')).length }; })()`);
+    const aligned = r.title.h === 34 && r.nb.h === 34 && r.ib.h === 34 && r.title.y === r.nb.y && r.nb.y === r.ib.y && r.title.y === r.head.y;
+    return [aligned && r.nb.x > r.title.x && r.ib.x > r.nb.x && !r.et.shown && r.en.shown && r.eb.shown && r.inline === 0, r];
+  });
+  await run('rail headings and backup box are flush left and top', async () => {
+    const r = await js(`(() => { const box = e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) }; };
+      return { headings: [...document.querySelectorAll('.rail h4')].map(e => ({ t: e.textContent, ...box(e), mt: getComputedStyle(e).marginTop })), backup: box(document.querySelector('.rail .backup')), backupTitle: box(document.querySelector('.rail .backup h4')) }; })()`);
+    return [r.headings.every(h => h.x === 14) && r.headings.slice(0, 2).every(h => h.mt === '10px') && r.headings[2].mt === '0px' && r.backup.x === r.backupTitle.x && r.backup.y === r.backupTitle.y, r];
+  });
+  await run('empty state copy is unchanged and lowercase', async () => {
+    const r = await js(`({ title: document.getElementById('empty-title').textContent, text: document.getElementById('empty-text').textContent, shelf: document.getElementById('shelf-title').textContent, bm: document.querySelector('#empty-bm .bm-word').textContent })`);
+    return [r.title === 'no boards here yet' && r.text === 'create a board, then go grab something from the web' && r.shelf === 'drafts' && r.bm === 'get bookmarklet!', r];
+  });
+  await run('favicon is inline, minified, scaled to 90%, and loads', async () => {
+    const r = await js(`(async () => { const href = document.querySelector('link[rel=icon]').getAttribute('href'); const svg = decodeURIComponent(href.slice('data:image/svg+xml,'.length));
+      const img = new Image(); const loaded = await new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); img.src = href; });
+      return { inline: href.startsWith('data:image/svg+xml,'), loaded, natural: [img.naturalWidth, img.naturalHeight], scaled: svg.includes('scale(.9)'), minified: !svg.includes('\\n'), shortId: svg.includes('id="g"') && !svg.includes('paint0_linear') }; })()`);
+    const near = Math.abs(r.natural?.[0] / r.natural?.[1] - 267 / 350) < .01;
+    return [r.inline && r.loaded && r.scaled && r.minified && r.shortId && near, r];
+  });
+  await run('no native dialog helpers in the wrapper', async () => [!/\b(alert|confirm|prompt)\s*\(/.test(indexSrc), 'source scan']);
+  await run('no publish-only compatibility paths remain', async () => [!/rec\.published|row\.published|normalizeRecord|#studio\/publishes|publish-only/.test(indexSrc), 'source scan']);
+  await run('boot gate has a failsafe timeout', async () => [/classList\.add\('booting'\);\s*setTimeout\(\(\) => document\.documentElement\.classList\.remove\('booting'\),\s*3000\)/.test(indexSrc), 'source scan']);
+
+  await run('trash hides create/import and keeps empty trash', async () => {
+    await js(`document.getElementById('new-board').click()`);
+    await wait(1200);
+    await js(`location.hash = '#studio/drafts'`);
+    await wait(700);
+    await js(`document.querySelector('.board-card [data-action=trash]').click()`);
+    await wait(400);
+    await js(`location.hash = '#studio/trash'`);
+    await wait(700);
+    const r = await js(`(() => { const shown = id => getComputedStyle(document.getElementById(id)).display !== 'none'; return { title: document.getElementById('shelf-title').textContent, nb: shown('new-board'), ib: shown('import-board'), et: shown('empty-trash'), empty: document.getElementById('empty-title').textContent, text: document.getElementById('empty-text').textContent }; })()`);
+    return [r.title === 'trash' && !r.nb && !r.ib && r.et && r.empty === 'trash is empty' && r.text === 'deleted boards can be restored from here', r];
+  });
+  await run('delete forever uses the styled confirm dialog', async () => {
+    await js(`document.querySelector('.board-card [data-action=erase]').click()`);
+    await wait(200);
+    const r = await js(`({ open: document.getElementById('confirm-dialog').open, title: document.getElementById('confirm-title').textContent, text: document.getElementById('confirm-text').textContent, backdrop: !document.getElementById('dialog-backdrop').hidden })`);
+    await js(`document.getElementById('confirm-cancel').click()`);
+    await wait(150);
+    return [r.open && r.backdrop && r.title === 'delete forever' && r.text.startsWith('delete “'), r];
+  });
+
+  await reset();
+  await run('empty backup reports nothing to restore', async () => {
+    await drop([{ name: 'empty.json', type: 'application/json', body: JSON.stringify(JSON.stringify({ app: 'scav-studio', version: 1, boards: [] })) }]);
+    const r = await js(`({ toast: document.getElementById('toast').textContent, error: document.getElementById('toast').classList.contains('error'), cards: document.querySelectorAll('.board-card').length })`);
+    return [r.toast === 'nothing to restore' && r.error && r.cards === 0, r];
+  });
+  await run('workspace backup restores an editable draft', async () => {
+    const r = await js(`(async () => {
+      const raw = document.getElementById('blank-board').textContent.trim();
+      const html = new TextDecoder().decode(Uint8Array.from(atob(raw), c => c.charCodeAt(0)));
+      const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([html], { type: 'text/html' })); });
+      const backup = { app: 'scav-studio', version: 1, boards: [{ id: 'wrapper-backup', title: 'From Backup', kind: 'draft', blob: dataUrl, thumb: '', order: 0, created: new Date().toISOString(), updated: new Date().toISOString(), deletedAt: null }] };
+      const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' }));
+      document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      await new Promise(res => setTimeout(res, 800));
+      return { toast: document.getElementById('toast').textContent, titles: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent) };
+    })()`);
+    return [r.toast === 'restored 1 boards' && r.titles.includes('From Backup'), r];
+  });
+
+  await reset();
+  await run('single html drop opens the imported draft', async () => {
+    await drop([sampleHtml('MiXeD Case.html')]);
+    const r = await js(`({ hash: location.hash, title: document.querySelector('.board-title-display')?.textContent, toast: document.getElementById('toast').textContent })`);
+    return [r.hash.startsWith('#board/') && r.title === 'MiXeD Case' && r.toast === 'imported MiXeD Case', r];
+  });
+  await run('multi-file drops stay on the shelf and import every canvas', async () => {
+    await js(`location.hash = '#studio/drafts'`);
+    await wait(700);
+    await drop([sampleHtml('multi 0.html'), sampleHtml('multi 1.html')]);
+    const r = await js(`({ hash: location.hash, toast: document.getElementById('toast').textContent, titles: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent) })`);
+    return [r.hash === '#studio/drafts' && r.toast === 'processed 2 files' && r.titles.includes('multi 0') && r.titles.includes('multi 1'), r];
+  });
+  await run('import picker opens a single canvas', async () => {
+    const r = await js(`(async () => {
+      const dt = new DataTransfer(); dt.items.add(new File(['<html data-scv-runtime="2.0.0"><body><scv-patchbay></scv-patchbay></body></html>'], 'picked canvas.html', { type: 'text/html' }));
+      const input = document.getElementById('import-file'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 800));
+      return { hash: location.hash, title: document.querySelector('.board-title-display')?.textContent };
+    })()`);
+    return [r.hash.startsWith('#board/') && r.title === 'picked canvas', r];
+  });
+
+  await reset();
+  await run('shelf and board renames preserve case and commit on Enter', async () => {
+    await drop([sampleHtml('Original Name.html')]);
+    await wait(900);
+    await js(`location.hash = '#studio/drafts'`);
+    await wait(700);
+    await js(`document.querySelector('.board-card [data-action=rename]').click()`);
+    const r = await js(`(async () => {
+      const input = document.querySelector('.board-title-edit'); input.value = 'Shelf ReNaMe';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise(res => setTimeout(res, 400));
+      const shelf = [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent);
+      document.querySelector('.board-card').click();
+      await new Promise(res => setTimeout(res, 900));
+      document.getElementById('board-title-display').click();
+      const title = document.getElementById('board-title'); title.value = 'Board MiXeD';
+      title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise(res => setTimeout(res, 400));
+      return { shelf, display: document.getElementById('board-title-display').textContent };
+    })()`);
+    return [r.shelf.join() === 'Shelf ReNaMe' && r.display === 'Board MiXeD', r];
+  });
+  await run('rapid shelf renders keep the latest search state', async () => {
+    const r = await js(`(async () => {
+      const search = document.getElementById('shelf-search'); location.hash = '#studio/drafts';
+      await new Promise(res => setTimeout(res, 700));
+      search.value = 'nope'; search.dispatchEvent(new Event('input', { bubbles: true })); search.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      const empty = !document.getElementById('shelf-empty').hidden;
+      search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      return { empty, cards: document.querySelectorAll('.board-card').length };
+    })()`);
+    return [r.empty && r.cards === 1, r];
+  });
+  await run('board cards are keyboard focusable and Enter opens them', async () => {
+    const r = await js(`(async () => {
+      const card = document.querySelector('.board-card'); const tab = card.tabIndex;
+      card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise(res => setTimeout(res, 900));
+      return { tab, hash: location.hash };
+    })()`);
+    return [r.tab === 0 && r.hash.startsWith('#board/'), r];
+  });
+
+  await reset();
+  await run('bookmarklet links carry the fetched kernel and buttons share one template', async () => {
+    const r = await js(`({ land: document.getElementById('bookmarklet-link').getAttribute('href') || '', dialog: document.getElementById('bm-link').getAttribute('href') || '', fallback: document.getElementById('bm-fallback').hidden, buttons: [...document.querySelectorAll('[data-bm-button]')].every(b => !!b.querySelector('.bm-word') && !!b.querySelector('svg use')) })`);
+    return [r.land.startsWith('javascript:') && r.dialog.startsWith('javascript:') && r.fallback && r.buttons, { land: r.land.slice(0, 18), dialog: r.dialog.slice(0, 18), fallback: r.fallback, buttons: r.buttons }];
+  });
+  await run('dialog bookmarklet click launches the kernel', async () => {
+    await js(`document.getElementById('studio-bookmarklet').click()`);
+    await wait(250);
+    const rect = await js(`(() => { const r = document.getElementById('bm-link').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+    await wait(1100);
+    const r = await js(`({ kernel: !!window.$kernel, bmOpen: document.getElementById('bm-dialog').open })`);
+    await js(`if (document.getElementById('bm-dialog').open) document.getElementById('bm-done').click()`);
+    return [r.kernel === true, r];
+  });
+  await run('bm-done closes the dialog', async () => {
+    await js(`document.getElementById('studio-bookmarklet').click()`);
+    await wait(150);
+    await js(`document.getElementById('bm-done').click()`);
+    const open = await js(`document.getElementById('bm-dialog').open`);
+    return [open === false, open];
+  });
+  await run('drag chip styling lives in css, only transform stays inline', async () => {
+    await js(`window.matchMedia = q => ({ matches: q.includes('pointer: fine'), media: q, addListener() {}, removeListener() {} })`);
+    const r = await js(`(() => {
+      const el = document.getElementById('studio-bookmarklet'); const dt = new DataTransfer();
+      el.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt, clientX: 200, clientY: 150 }));
+      const chip = document.querySelector('.bm-drag-chip'); const s = chip && getComputedStyle(chip);
+      const out = chip && { inline: chip.getAttribute('style'), position: s.position, padding: s.padding, background: s.backgroundColor, color: s.color, font: s.font, z: s.zIndex };
+      el.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+      return { out, left: !!document.querySelector('.bm-drag-chip') };
+    })()`);
+    const c = r.out || {};
+    return [!r.left && /^transform:/.test(c.inline || '') && c.position === 'fixed' && c.z === '99999' && c.background === 'rgb(27, 28, 28)' && c.color === 'rgb(138, 182, 187)', r];
+  });
+
+  await run('export frame and copy buffer styles come from css classes', async () => {
+    const r = await js(`(() => { const pick = (el, props) => { const s = getComputedStyle(el), o = {}; props.forEach(p => o[p] = s[p]); return o; };
+      const frame = document.createElement('iframe'); frame.className = 'export-frame'; document.body.append(frame);
+      const ta = document.createElement('textarea'); ta.className = 'copy-buffer'; document.body.append(ta);
+      const out = { frame: pick(frame, ['position', 'left', 'top', 'width', 'height', 'borderTopWidth', 'opacity', 'pointerEvents']), ta: pick(ta, ['position', 'opacity']) };
+      const dash = document.querySelector('.fdash'); if (dash) { out.dash = getComputedStyle(dash).display; dash.hidden = true; out.hidden = getComputedStyle(dash).display; dash.hidden = false; }
+      frame.remove(); ta.remove(); return out; })()`);
+    return [r.frame.position === 'fixed' && r.frame.left === '-9999px' && r.frame.width === '1px' && r.frame.borderTopWidth === '0px' && r.frame.opacity === '0' && r.frame.pointerEvents === 'none' && r.ta.position === 'fixed' && r.ta.opacity === '0' && r.dash === 'inline' && r.hidden === 'none', r];
+  });
+
+  await reset();
+  await run('a stalled save times out without stranding the save button', async () => {
+    await drop([sampleHtml('Save Timeout.html')]);
+    await wait(900);
+    const started = await js(`(async () => {
+      const target = document.getElementById('board-frame').contentWindow, original = target.postMessage.bind(target);
+      target.postMessage = (...args) => { if (args[0]?.scvShelf === 'save') return; return original(...args); };
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: target }));
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: target }));
+      await new Promise(res => setTimeout(res, 100));
+      document.getElementById('board-save').click();
+      await new Promise(res => setTimeout(res, 50));
+      const label = document.getElementById('board-save-label').textContent;
+      target.postMessage = original;
+      return label;
+    })()`);
+    await wait(4300);
+    const after = await js(`({ label: document.getElementById('board-save-label').textContent, disabled: document.getElementById('board-save').disabled })`);
+    return [started === 'saving...' && after.label === 'unsaved' && after.disabled === false, { started, after }];
+  });
+  await run('dirty save queues both requests and settles cleanly', async () => {
+    const r = await js(`(async () => {
+      const target = document.getElementById('board-frame').contentWindow, original = target.postMessage.bind(target);
+      window.__savePosts = 0; window.__saveReplies = 0;
+      window.addEventListener('message', e => { if (e.data?.scvShelf === 1 && e.data.type === 'saved') window.__saveReplies++; });
+      target.postMessage = (...args) => { if (args[0]?.scvShelf === 'save' && args[0]?.kind === 'quine') window.__savePosts++; return original(...args); };
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: target }));
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: target }));
+      await new Promise(res => setTimeout(res, 100));
+      const label = document.getElementById('board-save-label').textContent;
+      const btn = document.getElementById('board-save'); btn.click(); btn.disabled = false; btn.click();
+      await new Promise(res => setTimeout(res, 3000));
+      target.postMessage = original;
+      return { label, posts: window.__savePosts, replies: window.__saveReplies, after: document.getElementById('board-save-label').textContent, disabled: btn.disabled, toast: document.getElementById('toast').textContent };
+    })()`);
+    return [r.label === 'unsaved' && r.posts === 2 && r.replies === 2 && r.after !== 'saving...' && r.disabled === false && r.toast === 'saved', r];
+  });
+
+  ok(uncaught.length === 0, `no uncaught errors (${uncaught.slice(0, 3)})`);
+} catch (e) {
+  fails++; console.log('  ✗ wrapper tier threw:', e.message);
+} finally {
+  try { ws.close(); } catch {}
+  cleanup();
+  srv.close();
+}
+
+console.log(fails ? `wrapper: FAIL (${fails})` : 'wrapper: PASS');
+process.exit(fails ? 1 : 0);

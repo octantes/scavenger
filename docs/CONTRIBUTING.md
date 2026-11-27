@@ -14,7 +14,7 @@ This project is **feature-frozen**: new capabilities land as new files, never as
 
 ## Testing
 
-The `node test/all.mjs` suite is a zero-dependency internal harness - **21 tiers, each a separate process, aggregated to one exit code.** The browser tiers drive real headless Chromium via `test/_cdp.mjs`. This script finds a browser the same way the server does, so a Chromium-family browser must be installed.
+The `node test/all.mjs` suite is a zero-dependency internal harness - **22 tiers, each a separate process, aggregated to one exit code.** The browser tiers drive real headless Chromium via `test/_cdp.mjs`. This script finds a browser the same way the server does, so a Chromium-family browser must be installed.
 
 The `build` tier compares `bookmarklet.js` against a fresh compile of `kernel.js` and rebuilds it in place if it has drifted - so running the suite after editing the kernel keeps the artifact in sync automatically. Every behavior change must land with its own assertion tier.
 
@@ -37,6 +37,7 @@ The `build` tier compares `bookmarklet.js` against a fresh compile of `kernel.js
 | `live-emit` | ✓ | The `quest live-emit` tool end to end (+ no zombie emit after destroy). |
 | `patchbay` | ✓ | Runtime: routing, nodes, pulses, clock, quests, components, saves and exports. |
 | `studio` | ✓ | Editing with real pointer and key events: modes, gestures, cables, undo, import, paste, drop, live reload. |
+| `wrapper` | ✓ | `index.html` only: boot-time state, shelf header, rail, drops, renames, bookmarklet dialogs, drag chip, inline favicon, save queue. |
 | `fractal` | ✓ | A patch (component + node group) re-harvested from its own publish & quine, pasted into a fresh patchbay - nodes kept, publish-hidden nodes visible again. |
 | `adversarial` | ✓ | Cycles, self-wires, throwing mutators, XSS, malformed input - no crash, still functional. |
 | `connectivity` | ✓ | The seams: patchbay<>quests, kernel>patchbay (clipboard), kernel>quests (grammar). |

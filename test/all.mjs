@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tiers = [
   'unit.mjs', 'tokens.mjs', 'security.mjs', 'build.mjs', 'server-loop.mjs', 'harness.mjs', // fast: logic, tokens, gate, lexer, artifact, scheduling, browser cleanup
   'tui.mjs', 'engine.mjs', 'kernel.mjs', 'tools.mjs', 'live-emit.mjs',
-  'patchbay.mjs', 'studio.mjs', 'fractal.mjs', 'adversarial.mjs',
+  'patchbay.mjs', 'studio.mjs', 'wrapper.mjs', 'fractal.mjs', 'adversarial.mjs',
   'connectivity.mjs', 'examples.mjs', 'behaviour.mjs', 'random.mjs', 'surface.mjs', 'cli.mjs', // integration + real cli
 ];
 

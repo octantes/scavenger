@@ -100,18 +100,18 @@ try {
   await reload();
 
   const flashProbeId = (await send('Page.addScriptToEvaluateOnNewDocument', { source: flashProbe })).result.identifier;
-  await run('trash route never paints drafts actions or background layers', async () => {
+  await run('trash route never paints drafts actions or grid', async () => {
     await fresh('#studio/trash'); await wait(400);
     const s = await js(`window.__flash || []`);
     const last = s[s.length - 1];
     const booting = s.filter(x => x.boot);
-    return [s.length > 0 && booting.length > 0 && booting.every(x => !x.studio && !x.noise && !x.grid) && s.every(x => !x.nb && !x.ib) && !!last && last.studio && !last.boot && !last.noise && !last.grid && !last.nb && !last.ib, { samples: s.length, first: s[0], last }];
+    return [s.length > 0 && booting.length > 0 && booting.every(x => !x.studio && !x.noise && !x.grid) && s.every(x => !x.nb && !x.ib) && !!last && last.studio && !last.boot && last.noise && !last.grid && !last.nb && !last.ib, { samples: s.length, first: s[0], last }];
   });
   await run('empty drafts never paints the topbar bookmarklet', async () => {
     await fresh('#studio/drafts'); await wait(400);
     const s = await js(`window.__flash || []`);
     const last = s[s.length - 1];
-    return [s.length > 0 && s.every(x => !x.bm) && !!last && last.studio && !last.boot && !last.noise && !last.grid && !last.bm, { samples: s.length, last }];
+    return [s.length > 0 && s.every(x => !x.bm) && !!last && last.studio && !last.boot && last.noise && !last.grid && !last.bm, { samples: s.length, last }];
   });
   await run('surface fades in as one unit after boot', async () => {
     await fresh('#studio/drafts'); await wait(400);
@@ -121,7 +121,7 @@ try {
     const noiseOp = await js(`getComputedStyle(document.querySelector('.noise')).opacity`);
     return [fading.length > 0 && !!last && last.viewOp === '1' && noiseOp === '0.065', { samples: s.length, fading: fading.length, noiseOp, last }];
   });
-  await run('board reload never paints the default title or background layers', async () => {
+  await run('board reload never paints the default title or grid', async () => {
     await clear(); await reload('#studio/drafts');
     await drop([sampleHtml('Flash Board.html')]);
     const id = await js(`decodeURIComponent(location.hash.split('/').pop())`);
@@ -129,7 +129,7 @@ try {
     const s = await js(`window.__flash || []`);
     const visible = s.filter(x => x.board && !x.boot);
     const last = s[s.length - 1];
-    return [visible.length > 0 && visible.every(x => x.title === 'Flash Board') && !!last && last.title === 'Flash Board' && !last.noise && !last.grid, { samples: s.length, first: visible[0] || null, last }];
+    return [visible.length > 0 && visible.every(x => x.title === 'Flash Board') && !!last && last.title === 'Flash Board' && last.noise && !last.grid, { samples: s.length, first: visible[0] || null, last }];
   });
   await run('landing restores its background layers after an app route', async () => {
     await fresh(''); await wait(400);

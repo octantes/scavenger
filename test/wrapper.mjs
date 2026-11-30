@@ -146,10 +146,10 @@ try {
     const aligned = r.title.h === 34 && r.nb.h === 34 && r.ib.h === 34 && r.title.y === r.nb.y && r.nb.y === r.ib.y && r.title.y === r.head.y;
     return [aligned && r.nb.x > r.title.x && r.ib.x > r.nb.x && !r.et.shown && r.en.shown && r.eb.shown && r.inline === 0, r];
   });
-  await run('rail headings and backup box are flush left and top', async () => {
+  await run('rail headings and backup box are flush left with even top spacing', async () => {
     const r = await js(`(() => { const box = e => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) }; };
       return { headings: [...document.querySelectorAll('.rail h4')].map(e => ({ t: e.textContent, ...box(e), mt: getComputedStyle(e).marginTop })), backup: box(document.querySelector('.rail .backup')), backupTitle: box(document.querySelector('.rail .backup h4')) }; })()`);
-    return [r.headings.every(h => h.x === 14) && r.headings.slice(0, 2).every(h => h.mt === '10px') && r.headings[2].mt === '0px' && r.backup.x === r.backupTitle.x && r.backup.y === r.backupTitle.y, r];
+    return [r.headings.every(h => h.x === 14 && h.mt === '10px') && r.backup.x === r.backupTitle.x && r.backupTitle.y - r.backup.y === 10, r];
   });
   await run('empty state copy is unchanged and lowercase', async () => {
     const r = await js(`({ title: document.getElementById('empty-title').textContent, text: document.getElementById('empty-text').textContent, shelf: document.getElementById('shelf-title').textContent, bm: document.querySelector('#empty-bm .bm-word').textContent })`);
@@ -323,7 +323,7 @@ try {
   });
 
   await reset();
-  await run('a stalled save times out without stranding the save button', async () => {
+  await run('a stalled save keeps the saving state until confirmation', async () => {
     await drop([sampleHtml('Save Timeout.html')]);
     await wait(900);
     const started = await js(`(async () => {
@@ -340,9 +340,12 @@ try {
     })()`);
     await wait(4300);
     const after = await js(`({ label: document.getElementById('board-save-label').textContent, disabled: document.getElementById('board-save').disabled })`);
-    return [started === 'saving...' && after.label === 'unsaved' && after.disabled === false, { started, after }];
+    return [started === 'saving...' && after.label === 'saving...' && after.disabled === true, { started, after }];
   });
+  await reset();
   await run('dirty save queues both requests and settles cleanly', async () => {
+    await drop([sampleHtml('Save Queue.html')]);
+    await wait(900);
     const r = await js(`(async () => {
       const target = document.getElementById('board-frame').contentWindow, original = target.postMessage.bind(target);
       window.__savePosts = 0; window.__saveReplies = 0;

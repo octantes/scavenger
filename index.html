@@ -31,14 +31,12 @@
     --humo:              #AAABAC;
     --humo-a06:          #AAABAC10;
     --humo-a15:          #AAABAC25;
-    --humo-a60:          #AAABAC99;
 
     --background-sunk:   #1A1C1C;
     --background-raised: #252727;
     --background-grid:   rgba(255,255,255,0.06);
     --text-base:         #AAABAC;
     --text-dim:          #9A9B9C;
-    --text-faint:        #6E6E6E;
     --border:            #3A3C3C;
     --danger:            #985954;
     --danger-a40:        #98595465;
@@ -46,6 +44,11 @@
     --success-a40:       #6FAC6765;
     --corner-low:        5px;
     --corner-high:       8px;
+
+    --grad-accent: linear-gradient(120deg, var(--cristal), var(--lirio));
+    --scrim-card: radial-gradient(circle at center, rgba(0, 0, 0, .7) 0%, transparent 75%),
+                  radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, .8) 100%);
+    --mask-search-x: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M5%205l14%2014M19%205%205%2019'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
 
   }
   * { box-sizing: border-box; }
@@ -131,7 +134,7 @@
     letter-spacing: .2px;
     line-height: 1.08;
     margin: 0;
-    background: linear-gradient(120deg, var(--cristal), var(--lirio));
+    background: var(--grad-accent);
     background-clip: text; -webkit-background-clip: text; color: transparent;
   }
   .tag { color: var(--text-dim); font-size: clamp(15px, 1.9vh, 18px); max-width: 620px; margin: 0; line-height: 1.5; }
@@ -192,7 +195,7 @@
     .bookmarklet-link .bm-title, .bm-shimmer-btn .bm-word, .bm-shimmer-btn > svg { animation: none; }
     .gallery .node, .ring-arrow { transition: none; }
   }
-  .links a { color: var(--text-faint); text-decoration: none; margin: 0 8px; transition: color .15s ease; }
+  .links a { color: var(--text-dim); text-decoration: none; margin: 0 8px; transition: color .15s ease; }
   .links a:hover { color: var(--cristal); }
   .links span { color: var(--border); }
 
@@ -205,8 +208,8 @@
   }
   .bento-wrap { position: relative; }
   @media (max-width: 760px) {
-    html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
-    .screen { height: auto; min-height: 100vh; }
+    html:not(.in-app), html:not(.in-app) body { height: auto; overflow-y: auto; overflow-x: hidden; }
+    html:not(.in-app) .screen { height: auto; min-height: 100vh; }
     .bento-wrap { flex: none; }
   }
 
@@ -267,9 +270,7 @@
   .gallery .node.expanded .card-cover::before {
     content: '';
     position: absolute; inset: 0; z-index: 1;
-    background:
-      radial-gradient(circle at center, rgba(0, 0, 0, .7) 0%, transparent 75%),
-      radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, .8) 100%);
+    background: var(--scrim-card);
     opacity: 0;
     transition: opacity .2s ease;
     pointer-events: none;
@@ -280,7 +281,7 @@
     white-space: nowrap;
     padding: 0 1.5rem;
     font-family: var(--font-grotesk); font-weight: 700; font-style: italic; font-size: 2.2rem; letter-spacing: 2px;
-    background: linear-gradient(120deg, var(--cristal), var(--lirio));
+    background: var(--grad-accent);
     background-clip: text; -webkit-background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .85));
     opacity: 0;
@@ -368,11 +369,11 @@
     .gallery .node[data-slot="front"] .node-desc { display: none; }
   }
 
-  footer { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-faint); text-align: center; }
+  footer { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-dim); text-align: center; }
   footer .fseg { white-space: nowrap; }
   footer .fdash { margin-left: .35em; }
   footer .fbreak { flex: 0 0 100%; height: 0; }
-  footer a { color: var(--text-faint); text-decoration: none; transition: color .15s ease; }
+  footer a { color: var(--text-dim); text-decoration: none; transition: color .15s ease; }
   footer a:hover { color: var(--cristal); }
 
   /* studio - mounted outside the scaled showcase so dialogs and fixed layers behave */
@@ -380,6 +381,7 @@
   html.booting .screen, html.booting .view,
   html.booting .noise,
   html.booting body::before, html.booting body::after { visibility: hidden; }
+  html.in-app, html.in-app body { height: 100vh; overflow: hidden; }
   html.in-app body::before, html.in-app body::after { visibility: hidden; }
   @keyframes surface-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes noise-in { from { opacity: 0; } to { opacity: .065; } }
@@ -397,11 +399,11 @@
     padding: 10px 18px; box-shadow: inset 0 -1px 0 var(--humo-a15);
     background: var(--background-raised);
   }
-  .view.board .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .view.board .topbar { display: flex; }
   .view.board.loading .topbar { visibility: hidden; }
-  .view.board .topbar .brand { justify-self: start; }
-  .topbar-actions { justify-self: end; display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .board-title-wrap { width: min(42vw, 340px); display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .view.board .topbar .brand { flex: none; }
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .board-title-wrap { flex: 1 1 auto; width: auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
   .board-title-display {
     appearance: none;
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
@@ -443,6 +445,10 @@
     padding: .5rem .7rem; font-family: var(--font-main); font-size: .9rem;
   }
   .field:focus { outline: none; box-shadow: inset 0 0 0 1px var(--cristal-a40); }
+  .btn:focus-visible, .tab:focus-visible, .bookmarklet-link:focus-visible,
+  .board-card:focus-visible, .field:focus-visible {
+    outline: 2px solid var(--cristal); outline-offset: 2px;
+  }
   select.field {
     appearance: none; padding-right: 2rem;
     background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2010%206'%3E%3Cpath%20d='M1%201%205%205%209%201'%20fill='none'%20stroke='%23AAABAC'%20stroke-width='1.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -452,8 +458,8 @@
     -webkit-appearance: none; appearance: none;
     width: 14px; height: 14px; margin-right: 2px; cursor: pointer;
     background-color: var(--danger);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M5%205l14%2014M19%205%205%2019'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M5%205l14%2014M19%205%205%2019'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+    -webkit-mask: var(--mask-search-x) center / 14px 14px no-repeat;
+    mask: var(--mask-search-x) center / 14px 14px no-repeat;
   }
 
   .studio-body { flex: 1; display: flex; min-height: 0; }
@@ -461,13 +467,12 @@
     flex: none; width: 220px; padding: 18px 14px; box-shadow: inset -1px 0 0 var(--humo-a15);
     display: flex; flex-direction: column; gap: 8px; background: var(--background-raised); overflow-y: auto;
   }
-  .rail h4 { margin: 10px 0 4px; font: 700 .72rem var(--font-mono); letter-spacing: 1.4px; color: var(--text-faint); text-transform: uppercase; }
+  .rail h4 { margin: 10px 0 4px; font: 700 .72rem var(--font-mono); letter-spacing: 1.4px; color: var(--text-dim); text-transform: uppercase; }
   .rail .tab { width: 100%; justify-content: space-between; }
-  .rail .count { font-family: var(--font-mono); color: var(--text-faint); }
+  .rail .count { font-family: var(--font-mono); color: var(--text-dim); }
   .rail .btn { width: 100%; justify-content: center; }
   .rail .field { width: 100%; }
   .rail .backup { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-  .rail .backup h4 { margin-top: 0; }
   .shelf { flex: 1; min-width: 0; overflow-y: auto; padding: 22px; }
   .shelf-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .shelf-head h2 { margin: 0; height: 34px; display: flex; align-items: center; font-family: var(--font-grotesk); font-size: 1.5rem; color: var(--cristal); }
@@ -480,8 +485,9 @@
     background-color: var(--carbon-a15);
     border: 0; border-radius: var(--corner-low);
     box-shadow: 0 0 0 1px var(--humo-a06);
-    overflow: hidden; transition: all .25s ease;
+    overflow: hidden; transition: transform .25s ease, box-shadow .25s ease;
   }
+  .board-card.trash { cursor: default; }
   .board-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 0 0 1px var(--lirio-a40), 0 0 2rem -0.5rem var(--lirio-a21), 0 0 0.8rem -0.5rem var(--lirio-a08);
@@ -498,14 +504,12 @@
     content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s ease;
   }
   .board-thumb::before {
-    background:
-      radial-gradient(circle at center, rgba(0, 0, 0, .7) 0%, transparent 75%),
-      radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, .8) 100%);
+    background: var(--scrim-card);
   }
   .board-thumb::after {
     content: 'open'; inset: 0; display: grid; place-items: center; z-index: 2;
     font-family: var(--font-grotesk); font-weight: 700; font-style: italic; font-size: 1.8rem; letter-spacing: 2px;
-    background: linear-gradient(120deg, var(--cristal), var(--lirio));
+    background: var(--grad-accent);
     background-clip: text; -webkit-background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .85));
   }
@@ -514,7 +518,7 @@
   .board-meta { padding: 12px; display: flex; flex-direction: column; gap: 7px; }
   .board-title { font-family: var(--font-grotesk); font-weight: 500; font-size: 1rem; color: var(--humo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board-title-edit { width: 100%; padding: 2px 6px; font-family: var(--font-grotesk); font-size: 1rem; color: var(--cristal); background: var(--background-sunk); box-shadow: inset 0 0 0 1px var(--lirio-a40); }
-  .board-sub { display: flex; align-items: center; gap: 8px; font: .72rem var(--font-mono); color: var(--text-faint); }
+  .board-sub { display: flex; align-items: center; gap: 8px; font: .72rem var(--font-mono); color: var(--text-dim); }
   .board-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 12px; }
   .board-actions .btn { padding: .35rem; width: 30px; height: 30px; justify-content: center; }
   .board-actions .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -528,13 +532,13 @@
   }
   .export-option.bookmarklet-link.lirio:hover { box-shadow: inset 0 0 0 1px var(--lirio-a40); background: var(--lirio-a15); }
   .export-option .export-title { color: var(--cristal); font-family: var(--font-main); font-size: 1.05rem; }
-  .export-option .export-sub { font: .78rem/1.5 var(--font-mono); color: var(--text-faint); }
+  .export-option .export-sub { font: .78rem/1.5 var(--font-mono); color: var(--text-dim); }
   #export-close { width: 36px; height: 36px; padding: 0; justify-content: center; }
   #export-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .empty {
     min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; text-align: center; border: 1px dashed var(--humo-a15); border-radius: var(--corner-high);
-    color: var(--text-faint); font-family: var(--font-mono); line-height: 1.6;
+    color: var(--text-dim); font-family: var(--font-mono); line-height: 1.6;
   }
   .empty strong { color: var(--cristal); font-family: var(--font-grotesk); font-size: 1.3rem; }
   .empty > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -545,17 +549,20 @@
     position: fixed; inset: 0; margin: auto; z-index: 90;
     border: 0; border-radius: var(--corner-high); padding: 0;
     background: var(--background-raised); color: var(--text-base); max-width: min(560px, 92vw); width: 100%;
+    max-height: calc(100vh - 24px);
     box-shadow: inset 0 0 0 1px var(--lirio), 0 20px 80px rgba(0,0,0,.7);
   }
+  dialog.studio-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
   #dialog-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.72); backdrop-filter: blur(3px); }
-  .dialog-head { padding: 16px 20px; box-shadow: inset 0 -1px 0 var(--humo-a15); display: flex; align-items: center; gap: 12px; }
+  .dialog-head { flex: none; padding: 16px 20px; box-shadow: inset 0 -1px 0 var(--humo-a15); display: flex; align-items: center; gap: 12px; }
   .dialog-head h3 { margin: 0; font-family: var(--font-grotesk); font-size: 1.2rem; color: var(--cristal); }
   .dialog-head .spacer { flex: 1; }
-  .dialog-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .dialog-body { min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .dialog-short { display: none; }
   .step { display: flex; gap: 12px; align-items: flex-start; font-size: .95rem; line-height: 1.5; }
   .step .n { flex: none; width: 24px; height: 24px; border: 0; box-shadow: inset 0 0 0 1px var(--lirio); border-radius: 50%; color: var(--lirio); font: 700 .75rem var(--font-mono); display: grid; place-items: center; }
   .dialog-body .bookmarklet-link { align-self: center; width: 100%; }
-  .dialog-foot { padding: 14px 20px; box-shadow: inset 0 1px 0 var(--humo-a15); display: flex; gap: 8px; justify-content: flex-end; }
+  .dialog-foot { flex: none; padding: 14px 20px; box-shadow: inset 0 1px 0 var(--humo-a15); display: flex; gap: 8px; justify-content: flex-end; }
   dialog.confirm { max-width: min(400px, 92vw); }
   dialog.confirm #confirm-text { font-size: .95rem; line-height: 1.5; color: var(--text-base); }
   dialog.confirm .dialog-foot .btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
@@ -564,10 +571,10 @@
   }
   .dialog-head #bm-close, .dialog-foot #bm-done { width: 36px; height: 36px; padding: 0; justify-content: center; }
   .dialog-foot #bm-copy { min-width: 150px; justify-content: center; }
-  .dialog-note { font: .75rem/1.6 var(--font-mono); color: var(--text-faint); }
+  .dialog-note { font: .75rem/1.6 var(--font-mono); color: var(--text-dim); }
 
   #toast {
-    position: fixed; inset: auto; z-index: 100; left: 50%; bottom: 24px; margin: 0;
+    position: fixed; inset: auto; z-index: 85; left: 50%; bottom: 24px; margin: 0;
     transform: translateX(-50%) translateY(20px);
     max-width: 80vw; padding: 8px 16px 12px; border: 0; border-radius: var(--corner-low);
     box-shadow: inset 0 0 0 1px var(--cristal-a40);
@@ -579,16 +586,82 @@
   #toast.error { color: var(--lirio); box-shadow: inset 0 0 0 1px var(--lirio-a40); }
   #toast.success { color: var(--cristal); box-shadow: inset 0 0 0 1px var(--cristal-a40); }
 
+  @media (max-width: 1024px) {
+    .topbar-actions { gap: 8px; }
+  }
+  @media (max-width: 1150px) {
+    .topbar-actions #board-bookmarklet,
+    .topbar-actions #board-download { width: 36px; padding: .5rem; justify-content: center; }
+    .topbar-actions #board-bookmarklet .bm-word,
+    .topbar-actions #board-download .btn-word { display: none; }
+  }
+  @media (max-width: 768px) {
+    .board-title-display { font-size: .9rem; }
+  }
+  @media (max-width: 580px) {
+    .topbar { gap: 8px; padding: 10px; }
+    .topbar-actions { flex: none; gap: 6px; }
+    #board-save { padding: .5rem .55rem; }
+  }
+  @media (min-width: 680px) {
+    .view.board .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) min(42vw, 340px) minmax(0, 1fr);
+    }
+    .view.board .topbar .brand { justify-self: start; }
+    .board-title-wrap { flex: none; width: 100%; justify-content: center; }
+    .topbar-actions { justify-self: end; margin-left: 0; }
+  }
+  @media (max-width: 760px), (max-height: 560px) {
+    dialog.studio-dialog { max-height: calc(100vh - 16px); }
+    .dialog-head, .dialog-foot { padding: 12px 16px; }
+    .dialog-body { padding: 14px 16px; gap: 10px; }
+    .dialog-long { display: none; }
+    .dialog-short { display: inline; }
+    .step { font-size: .9rem; line-height: 1.4; }
+  }
   @media (max-width: 760px) {
-    .rail { width: 100%; flex: none; flex-direction: row; flex-wrap: wrap; box-shadow: inset 0 -1px 0 var(--humo-a15); }
-    .rail h4 { margin: 4px 0 0; }
-    .rail .backup { margin-top: 0; flex-direction: row; }
-    .rail .field { display: none; }
-    .rail .tab, .rail .btn { width: auto; }
     .studio-body { flex-direction: column; }
-    .topbar { flex-wrap: wrap; }
-    .view.board .topbar { grid-template-columns: minmax(0, 1fr) auto; }
-    .board-title-wrap { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+    .rail {
+      order: 2; width: 100%; flex: none; overflow: visible;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-rows: repeat(2, auto);
+      grid-template-areas:
+        "drafts find export clear"
+        "trash sort import clear";
+      gap: 6px 10px; padding: 8px 10px;
+      box-shadow: inset 0 1px 0 var(--humo-a15);
+    }
+    .shelf { order: 1; }
+    .rail h4 { display: none; }
+    .rail .backup { display: contents; }
+    .rail .tab, .rail .field, .rail .btn { width: 100%; min-width: 0; }
+    .rail .tab[data-tab="drafts"] { grid-area: drafts; }
+    .rail .tab[data-tab="trash"] { grid-area: trash; }
+    #shelf-search { grid-area: find; }
+    #shelf-sort { grid-area: sort; }
+    #backup-all { grid-area: export; }
+    #restore-backup { grid-area: import; }
+    #clear-workspace { grid-area: clear; align-self: stretch; }
+    .shelf-head { flex-wrap: wrap; }
+    .shelf-actions { flex-wrap: wrap; justify-content: flex-end; }
+  }
+  @media (max-width: 350px) {
+    .rail {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas:
+        "drafts export clear"
+        "trash import clear";
+    }
+    #shelf-search, #shelf-sort { display: none; }
+  }
+  @media (max-width: 280px) {
+    #studio-bookmarklet, #empty-bm {
+      width: 36px; padding: .5rem; justify-content: center;
+    }
+    #studio-bookmarklet .bm-word,
+    #empty-bm .bm-word { display: none; }
   }
 </style>
 </head>
@@ -678,7 +751,7 @@
   <div class="topbar">
     <a class="brand" href="#" title="back to the showcase"><span class="brand-mark">s<span class="br">&lt;</span>av<span class="br">&gt;</span></span></a>
     <div class="spacer"></div>
-    <button class="btn lirio bm-shimmer-btn" id="studio-bookmarklet" draggable="true" data-bm-button></button>
+    <button class="btn lirio bm-shimmer-btn" id="studio-bookmarklet" draggable="true" aria-label="get bookmarklet" data-bm-button></button>
   </div>
   <div class="studio-body">
     <aside class="rail">
@@ -686,8 +759,8 @@
       <a class="tab" data-tab="drafts" href="#studio/drafts">drafts <span class="count" id="count-drafts">0</span></a>
       <a class="tab" data-tab="trash" href="#studio/trash">trash <span class="count" id="count-trash">0</span></a>
       <h4>find</h4>
-      <input class="field" id="shelf-search" type="search" placeholder="find a board">
-      <select class="field" id="shelf-sort">
+      <input class="field" id="shelf-search" type="search" placeholder="find a board" aria-label="find a board">
+      <select class="field" id="shelf-sort" aria-label="sort boards">
         <option value="updated">recently updated</option>
         <option value="name">name</option>
         <option value="order">custom order</option>
@@ -715,7 +788,7 @@
       <div class="empty" id="shelf-empty" hidden>
         <strong id="empty-title">no boards here yet</strong>
         <span id="empty-text">create a board, then go grab something from the web</span>
-        <div><button class="btn success" id="empty-new">new board</button> <button class="btn lirio bm-shimmer-btn" id="empty-bm" draggable="true" data-bm-button></button></div>
+        <div><button class="btn success" id="empty-new">new board</button> <button class="btn lirio bm-shimmer-btn" id="empty-bm" draggable="true" aria-label="get bookmarklet" data-bm-button></button></div>
       </div>
     </main>
   </div>
@@ -729,9 +802,9 @@
       <input class="field board-title-edit" id="board-title" aria-label="board title" maxlength="80" hidden>
     </div>
     <div class="topbar-actions">
-      <button class="btn lirio bm-shimmer-btn" id="board-bookmarklet" draggable="true" data-bm-button></button>
-      <button class="btn lirio" id="board-download" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>download</button>
-      <button class="btn success" id="board-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span id="board-save-label">saved</span></button>
+      <button class="btn lirio bm-shimmer-btn" id="board-bookmarklet" draggable="true" aria-label="get bookmarklet" data-bm-button></button>
+      <button class="btn lirio" id="board-download" aria-haspopup="dialog" aria-label="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="btn-word">download</span></button>
+      <button class="btn success" id="board-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span id="board-save-label" class="btn-word">saved</span></button>
     </div>
   </div>
   <div class="board-frame-wrap"><iframe id="board-frame" title="board editor"></iframe></div>
@@ -739,20 +812,20 @@
 
 <div id="dialog-backdrop" hidden></div>
 
-<dialog class="studio-dialog" id="bm-dialog">
+<dialog class="studio-dialog" id="bm-dialog" aria-labelledby="bm-dialog-title">
   <div class="dialog-head">
-    <h3>get the kernel</h3><div class="spacer"></div>
+    <h3 id="bm-dialog-title">get the kernel</h3><div class="spacer"></div>
     <button class="btn danger" id="bm-close" title="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
   </div>
   <div class="dialog-body">
-    <div class="step"><span class="n">1</span><span>Drag this to your bookmarks bar. If your browser won't drag a bookmarklet, use <b>copy code</b> below and make a new bookmark manually.</span></div>
+    <div class="step"><span class="n">1</span><span class="dialog-long">Drag this to your bookmarks bar. If your browser won't drag a bookmarklet, use <b>copy code</b> below and make a new bookmark manually.</span><span class="dialog-short">Drag this to your bookmarks bar, or copy the code.</span></div>
     <a class="node long bookmarklet-link lirio" id="bm-link" href="bookmarklet.js" title="drag to your bookmarks bar">
       <span class="bm-title">drag me to bookmarks</span>
     </a>
-    <div class="step"><span class="n">2</span><span>Visit any page, click the bookmark, choose <b>harvest</b>, and snipe an element. The copy lands on your clipboard.</span></div>
-    <div class="step"><span class="n">3</span><span>Come back to your board, click the canvas and press <b>Ctrl+V</b>. Now wire it up and save.</span></div>
-    <div class="dialog-note" id="bm-fallback" hidden>couldn't load <code>bookmarklet.js</code>. keep it next to this file and reload, or open it directly to copy the code.</div>
-    <div class="dialog-note">a harvest runs nothing and keeps working offline. nodes, authored files and wiring verbs <em>are</em> programs — only use ones you trust.</div>
+    <div class="step"><span class="n">2</span><span class="dialog-long">Visit any page, click the bookmark, choose <b>harvest</b>, and snipe an element. The copy lands on your clipboard.</span><span class="dialog-short">On any page, harvest an element.</span></div>
+    <div class="step"><span class="n">3</span><span class="dialog-long">Come back to your board, click the canvas and press <b>Ctrl+V</b>. Now wire it up and save.</span><span class="dialog-short">Paste on the canvas with Ctrl+V, then wire and save.</span></div>
+    <div class="dialog-note dialog-long" id="bm-fallback" hidden>couldn't load <code>bookmarklet.js</code>. keep it next to this file and reload, or open it directly to copy the code.</div>
+    <div class="dialog-note dialog-long">a harvest runs nothing and keeps working offline. nodes, authored files and wiring verbs <em>are</em> programs — only use ones you trust.</div>
   </div>
   <div class="dialog-foot">
     <button class="btn lirio" id="bm-copy">copy code</button>
@@ -762,7 +835,7 @@
 
 <dialog class="studio-dialog confirm" id="confirm-dialog" aria-labelledby="confirm-title">
   <div class="dialog-head"><h3 id="confirm-title">are you sure?</h3></div>
-  <div class="dialog-body"><div id="confirm-text"></div></div>
+  <div class="dialog-body"><div id="confirm-text" class="dialog-long"></div><div id="confirm-short" class="dialog-short"></div></div>
   <div class="dialog-foot">
     <button class="btn danger" id="confirm-cancel" title="cancel" aria-label="cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
     <button class="btn success" id="confirm-ok" title="confirm" aria-label="confirm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9 17.5 20 6.5"/></svg></button>
@@ -777,15 +850,18 @@
   <div class="dialog-body">
     <button type="button" class="bookmarklet-link export-option lirio" data-mode="quine">
       <span class="export-title">quine</span>
-      <span class="export-sub">editable board - keeps the studio so you can reopen it here</span>
+      <span class="export-sub dialog-long">editable board - keeps the studio so you can reopen it here</span>
+      <span class="export-sub dialog-short">editable board with studio</span>
     </button>
     <button type="button" class="bookmarklet-link export-option lirio" data-mode="canvas">
       <span class="export-title">canvas</span>
-      <span class="export-sub">live standalone board - keeps the canvas runtime, drops the editor</span>
+      <span class="export-sub dialog-long">live standalone board - keeps the canvas runtime, drops the editor</span>
+      <span class="export-sub dialog-short">live board, no editor</span>
     </button>
     <button type="button" class="bookmarklet-link export-option lirio" data-mode="publish">
       <span class="export-title">publish</span>
-      <span class="export-sub">static standalone document - strips the runtime, keeps the saved markup</span>
+      <span class="export-sub dialog-long">static standalone document - strips the runtime, keeps the saved markup</span>
+      <span class="export-sub dialog-short">static board, no runtime</span>
     </button>
   </div>
 </dialog>
@@ -1002,9 +1078,12 @@
   let current = null, dirty = false, saving = false, frameReady = false, shelfTab = 'drafts', dragId = null;
   let toastTimer = 0, shelfRender = 0;
   let lastHash = location.hash, leavingBoard = false;
+  let routeChain = Promise.resolve(), routeSeq = 0, activeSave = null;
   const exporters = new Map();
   const saveWaiters = new Map();
   const saveQueue = new Map();
+  const dialogStack = [];
+  const dialogReturnFocus = new Map();
 
   const toast = (msg, kind) => {
     const el = $('toast'); el.textContent = String(msg);
@@ -1013,6 +1092,12 @@
     el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   };
+  const caught = fn => (...args) => {
+    try { return Promise.resolve(fn(...args)).catch(err => toast(err.message || String(err), 'error')); }
+    catch (err) { toast(err.message || String(err), 'error'); }
+  };
+  const boardCount = list => list.length + (list.length === 1 ? ' board' : ' boards');
+  const runRoute = fn => { routeChain = routeChain.catch(() => {}).then(fn); return routeChain; };
 
   const appLayers = [...document.querySelectorAll('.screen, .view')];
   const syncDialogLayer = () => {
@@ -1020,25 +1105,61 @@
     $('dialog-backdrop').hidden = !any;
     appLayers.forEach(el => { el.inert = any; });
   };
-  document.querySelectorAll('dialog.studio-dialog').forEach(d => d.addEventListener('close', syncDialogLayer));
+  function syncDialogStack() { dialogStack.forEach((d, i) => { d.style.zIndex = String(91 + i); }); }
+  function trackDialog(d) {
+    const at = dialogStack.indexOf(d);
+    if (at >= 0) dialogStack.splice(at, 1);
+    dialogStack.push(d); syncDialogStack();
+  }
+  function untrackDialog(d) {
+    const at = dialogStack.indexOf(d);
+    if (at >= 0) dialogStack.splice(at, 1);
+    d.style.zIndex = '';
+    syncDialogStack();
+  }
+  function showDialog(d) {
+    if (!dialogReturnFocus.has(d)) dialogReturnFocus.set(d, document.activeElement);
+    if (!d.open) d.show();
+    trackDialog(d); syncDialogLayer();
+  }
+  function closeDialog(d, restore = true) {
+    const wasOpen = d.open || dialogStack.includes(d);
+    untrackDialog(d);
+    if (d.open) d.close();
+    syncDialogLayer();
+    if (restore && wasOpen) {
+      const target = dialogReturnFocus.get(d);
+      if (target?.isConnected && !target.disabled && typeof target.focus === 'function') target.focus();
+    }
+    dialogReturnFocus.delete(d);
+  }
+  function closeAllDialogs() {
+    if (confirmDialog.open) closeConfirm(false);
+    closeExportDialog();
+    if (dialog.open) closeDialog(dialog);
+  }
+  document.querySelectorAll('dialog.studio-dialog').forEach(d => d.addEventListener('close', () => {
+    untrackDialog(d); syncDialogLayer();
+  }));
 
   const confirmDialog = $('confirm-dialog');
   let confirmResolve = null;
-  const askConfirm = (title, message, labels = {}) => new Promise(resolve => {
+  const askConfirm = (title, message, labels = {}, short = '') => new Promise(resolve => {
+    if (confirmResolve) { const previous = confirmResolve; confirmResolve = null; previous(false); }
     $('confirm-title').textContent = String(title);
     $('confirm-text').textContent = String(message);
+    $('confirm-short').textContent = String(short || message);
     for (const [id, label] of [['confirm-ok', labels.ok || 'confirm'], ['confirm-cancel', labels.cancel || 'cancel']]) {
       $(id).title = label;
       $(id).setAttribute('aria-label', label);
     }
     confirmResolve = resolve;
-    if (!confirmDialog.open) confirmDialog.show();
-    syncDialogLayer();
+    showDialog(confirmDialog);
   });
   const closeConfirm = ok => {
     const resolve = confirmResolve; confirmResolve = null;
     if (resolve) resolve(ok);
-    if (confirmDialog.open) confirmDialog.close();
+    closeDialog(confirmDialog);
   };
   $('confirm-ok').addEventListener('click', () => closeConfirm(true));
   $('confirm-cancel').addEventListener('click', () => closeConfirm(false));
@@ -1047,21 +1168,30 @@
 
   const exportDialog = $('export-dialog');
   let exportHandler = null;
-  function closeExportDialog() { exportHandler = null; if (exportDialog.open) exportDialog.close(); }
-  function openExportDialog(handler) { exportHandler = handler; if (!exportDialog.open) exportDialog.show(); syncDialogLayer(); }
+  function settleExport(mode) {
+    const handler = exportHandler; exportHandler = null;
+    closeDialog(exportDialog);
+    if (handler) handler(mode || null);
+  }
+  function closeExportDialog() { settleExport(null); }
+  function openExportDialog(handler) {
+    if (exportHandler) settleExport(null);
+    exportHandler = handler;
+    showDialog(exportDialog);
+  }
   $('export-close').addEventListener('click', closeExportDialog);
   exportDialog.querySelectorAll('button[data-mode]').forEach(b => b.addEventListener('click', () => {
-    const handler = exportHandler, mode = b.dataset.mode;
-    closeExportDialog();
-    if (handler) handler(mode);
+    settleExport(b.dataset.mode);
   }));
   exportDialog.addEventListener('cancel', e => { e.preventDefault(); closeExportDialog(); });
   exportDialog.addEventListener('click', e => { if (e.target === exportDialog) closeExportDialog(); });
 
   const closeTopDialog = () => {
-    if (confirmDialog.open) closeConfirm(false);
-    else if (exportDialog.open) closeExportDialog();
-    else if (dialog.open) dialog.close();
+    const top = dialogStack[dialogStack.length - 1];
+    if (top === confirmDialog) closeConfirm(false);
+    else if (top === exportDialog) closeExportDialog();
+    else if (top === dialog) closeDialog(dialog);
+    else if (dialog.open) closeDialog(dialog);
   };
   $('dialog-backdrop').addEventListener('click', closeTopDialog);
   document.addEventListener('keydown', e => {
@@ -1078,7 +1208,7 @@
     if (!raw || raw.startsWith('__')) throw new Error('blank board template missing from this page');
     const bytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
     return new TextDecoder().decode(bytes);
-  });
+  }).catch(err => { blankPromise = null; throw err; });
 
   function openDB() {
     return dbPromise ||= new Promise((resolve, reject) => {
@@ -1090,7 +1220,7 @@
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('could not open local storage'));
-    });
+    }).catch(err => { dbPromise = null; throw err; });
   }
   async function ask(storeName, mode, fn) {
     const db = await openDB();
@@ -1269,7 +1399,10 @@
     return last ? html.slice(0, last.index) + bridge + '\n' + html.slice(last.index) : html + '\n' + bridge;
   };
 
+  function cancelActiveSave(reason) { if (activeSave) settleSave(activeSave.token, false, new Error(reason)); }
+
   function showFrame(html) {
+    cancelActiveSave('board changed during save');
     frameReady = false; dirty = false; saving = false; updateButtons();
     // a fresh browsing context each time: reusing one re-registers patchbay's canvas addon on every load,
     // so two wheel handlers fight over the view and panning stops after a little movement
@@ -1337,27 +1470,33 @@
     b.title = label; b.setAttribute('aria-label', label); b.dataset.action = icon || label.toLowerCase().replace(/\s+/g, '-');
     if (icon) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>`;
     else b.textContent = label;
-    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+    b.addEventListener('click', e => { e.stopPropagation(); caught(fn)(); });
     return b;
   };
 
-  const wireRenameInput = (input, getRec, restore, afterCommit) => {
-    let done = false;
+  const wireRenameInput = (input, getRec, restore, afterCommit, focusTarget) => {
+    let done = false, generation = 0;
+    const focusBack = () => { if (focusTarget?.isConnected) focusTarget.focus(); };
     const saveTitle = async () => {
       if (done) return;
       const rec = getRec();
       if (!rec) return;
+      const token = ++generation;
       done = true;
       const title = input.value.trim();
-      if (!title || title === rec.title) { restore(); return; }
+      if (!title || title === rec.title) { restore(); focusBack(); return; }
       try {
         await putBoard({ ...rec, title });
+        if (token !== generation) return;
         rec.title = title;
         restore();
+        focusBack();
         if (afterCommit) afterCommit();
         toast('renamed', 'success');
       } catch (err) {
+        if (token !== generation) return;
         restore();
+        focusBack();
         toast(err.message || String(err), 'error');
       }
     };
@@ -1365,10 +1504,10 @@
     input.addEventListener('keydown', e => {
       e.stopPropagation();
       if (e.key === 'Enter') { e.preventDefault(); saveTitle(); }
-      else if (e.key === 'Escape') { e.preventDefault(); done = true; restore(); }
+      else if (e.key === 'Escape') { e.preventDefault(); generation++; done = true; restore(); focusBack(); }
     });
     input.addEventListener('blur', saveTitle);
-    return () => { done = false; };
+    return () => { generation++; done = false; };
   };
 
   const startRename = (card, rec) => {
@@ -1381,7 +1520,7 @@
     wireRenameInput(input, () => rec, () => {
       const span = document.createElement('div'); span.className = 'board-title'; span.textContent = rec.title;
       input.replaceWith(span);
-    });
+    }, null, card);
   };
 
   function showBoardTitle(title) {
@@ -1392,7 +1531,7 @@
   }
   function startBoardRename() {
     if (!current) return;
-    resetBoardRename();
+    cancelBoardRename();
     const input = $('board-title');
     $('board-title-display').hidden = true;
     input.hidden = false;
@@ -1436,6 +1575,8 @@
     for (const rec of list) {
       const card = document.createElement('article');
       card.className = 'board-card' + (rec.deletedAt ? ' trash' : ''); card.draggable = true; card.dataset.id = rec.id; card.tabIndex = 0;
+      card.setAttribute('role', rec.deletedAt ? 'group' : 'button');
+      card.setAttribute('aria-label', rec.deletedAt ? rec.title + ' (in trash)' : 'open ' + rec.title);
       const thumb = document.createElement('div'); thumb.className = 'board-thumb';
       const img = document.createElement('img'); img.alt = '';
       img.src = rec.thumb || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 240 150"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="127" spreadMethod="repeat"><stop offset="0" stop-color="#8AB6BB"/><stop offset=".5" stop-color="#986C98"/><stop offset="1" stop-color="#8AB6BB"/><animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="-720 -127" dur="10s" repeatCount="indefinite"/></linearGradient></defs><rect width="240" height="150" fill="#1B1C1C"/><rect x="20.5" y="15.5" width="199" height="119" rx="4" fill="none" stroke="url(#g)" stroke-opacity=".55" stroke-width="1"/></svg>');
@@ -1449,11 +1590,11 @@
       const acts = document.createElement('div'); acts.className = 'board-actions';
       if (rec.deletedAt) {
         acts.append(action('restore', async () => {
-          rec.deletedAt = null; await putBoard(rec); renderShelf(tab); toast('restored', 'success');
+          rec.deletedAt = null; await putBoard(rec); await renderShelf(tab); toast('restored', 'success');
         }, 'restore'),
           action('delete forever', async () => {
-            if (!await askConfirm('delete forever', 'delete “' + rec.title + '” forever? this cannot be undone')) return;
-            await purge([rec.id]); renderShelf(tab); toast('deleted forever', 'success');
+            if (!await askConfirm('delete forever', 'delete “' + rec.title + '” forever? this cannot be undone', {}, 'delete “' + rec.title + '” forever?')) return;
+            await purge([rec.id]); await renderShelf(tab); toast('deleted forever', 'success');
           }, 'erase', 'danger'));
       } else {
         const dl = action('download', () => openExportDialog(kind => downloadMode(rec, kind)), 'download', 'lirio');
@@ -1461,10 +1602,10 @@
         acts.append(action('rename', () => startRename(card, rec), 'rename'),
           action('duplicate', async () => {
             const copy = await newRecord('draft', rec.blob, rec.title + ' copy', { thumb: rec.thumb });
-            renderShelf(tab); toast('duplicated', 'success');
+            await renderShelf(tab); toast('duplicated', 'success');
           }, 'duplicate', 'success'),
           dl,
-          action('move to trash', async () => { rec.deletedAt = now(); await putBoard(rec); renderShelf(tab); toast('moved to trash', 'success'); }, 'trash', 'danger'));
+          action('move to trash', async () => { rec.deletedAt = now(); await putBoard(rec); await renderShelf(tab); toast('moved to trash', 'success'); }, 'trash', 'danger'));
       }
       card.append(thumb, meta, acts);
       const open = () => { location.hash = '#board/' + encodeURIComponent(rec.id); };
@@ -1487,7 +1628,7 @@
         if (from < 0 || to < 0) return;
         ordered.splice(to, 0, ordered.splice(from, 1)[0]);
         for (let i = 0; i < ordered.length; i++) { ordered[i].order = i; await putBoard(ordered[i]); }
-        dragId = null; $('shelf-sort').value = 'order'; renderShelf(tab);
+        dragId = null; $('shelf-sort').value = 'order'; await renderShelf(tab);
       });
       grid.append(card);
     }
@@ -1501,28 +1642,39 @@
     $('board-download').disabled = !ready || !current.blob;
   }
 
-  async function openBoard(rec) {
-    current = rec;
+  async function openBoard(rec, seq) {
     showBoardTitle(rec.title);
     $('board-back').setAttribute('href', '#studio/drafts');
     try {
       const html = await rec.blob.text();
+      if (seq !== routeSeq) return;
+      current = rec;
       showFrame(html);
-    } catch (err) { toast(err.message || String(err), 'error'); }
+    } catch (err) { if (seq === routeSeq) toast(err.message || String(err), 'error'); }
+  }
+
+  function settleSave(token, ok, value) {
+    const waiter = saveWaiters.get(token);
+    if (!waiter) return;
+    const active = activeSave;
+    saveWaiters.delete(token);
+    if (active?.token === token) activeSave = null;
+    if (active && current?.id === active.id && frame.contentWindow === active.target) {
+      saving = false; updateButtons();
+    }
+    if (ok) waiter.resolve(value); else waiter.reject(value);
   }
 
   function askSave(kind) {
-    if (!current || !frameReady) return Promise.resolve();
+    if (!current || !frameReady) return Promise.reject(new Error('board is not ready to save'));
     const id = current.id, target = frame.contentWindow;
     const run = () => {
-      if (current?.id !== id || frame.contentWindow !== target) return Promise.resolve();
-      saving = true; updateButtons();
+      if (current?.id !== id || frame.contentWindow !== target) throw new Error('board changed during save');
       const token = uid();
-      return new Promise(resolve => {
-        let timer;
-        const done = () => { clearTimeout(timer); saveWaiters.delete(token); resolve(); };
-        timer = setTimeout(() => { done(); saving = false; updateButtons(); }, 4000); // never strand navigation or the save button on a broken frame
-        saveWaiters.set(token, done);
+      activeSave = { id, token, target };
+      saving = true; updateButtons();
+      return new Promise((resolve, reject) => {
+        saveWaiters.set(token, { resolve, reject });
         target.postMessage({ scvShelf: 'save', kind, id, token }, '*');
       });
     };
@@ -1554,7 +1706,7 @@
     });
   }
   async function downloadMode(rec, kind) {
-    if (!rec?.blob) { toast('nothing to download', 'error'); return; }
+    if (!kind || !rec?.blob) return;
     toast('preparing ' + kind);
     try {
       const blob = await exportBlob(await rec.blob.text(), kind);
@@ -1579,29 +1731,36 @@
     if (!current || e.source !== frame.contentWindow) return;
     if (d.type === 'ready') { frameReady = true; updateButtons(); }
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
-    else if (d.type === 'error') { saving = false; updateButtons(); toast(d.message, 'error'); saveWaiters.get(d.token)?.(); }
+    else if (d.type === 'error') {
+      const message = d.message || 'save failed';
+      settleSave(d.token, false, new Error(message));
+      toast(message, 'error');
+    }
     else if (d.type === 'saved') {
-      saving = false; updateButtons();
-      const rec = await getBoard(d.id);
-      if (rec) {
+      try {
+        const rec = await getBoard(d.id);
+        if (!rec) throw new Error('board not found');
         rec.blob = d.blob; rec.kind = 'draft';
         if (d.thumb) rec.thumb = d.thumb;
         rec.title = current.title || rec.title;
         rec.updated = now();
         await putBoard(rec);
-        current = rec; dirty = false; updateButtons();
+        current = rec; dirty = false;
         toast('saved', 'success');
-        renderShelf(shelfTab);
+        await renderShelf(shelfTab);
+        settleSave(d.token, true, rec);
+      } catch (err) {
+        settleSave(d.token, false, err);
+        toast(err.message || String(err), 'error');
       }
-      saveWaiters.get(d.token)?.();
     }
   });
 
-  async function applyRoute() {
+  async function applyRouteNow() {
+    const seq = ++routeSeq;
+    const fresh = () => seq === routeSeq;
     lastHash = location.hash;
-    if (dialog.open) dialog.close();
-    if (confirmDialog.open) closeConfirm(false);
-    closeExportDialog();
+    closeAllDialogs();
     const hash = location.hash.replace(/^#\/?/, '');
     const parts = hash.split('/').filter(Boolean);
     const view = parts[0] === 'studio' ? 'studio' : parts[0] === 'board' ? 'board' : 'show';
@@ -1609,45 +1768,52 @@
     showView.hidden = view !== 'show'; studioView.hidden = view !== 'studio'; boardView.hidden = view !== 'board';
     if (view === 'show') { if (typeof fitScreen === 'function') fitScreen(); return; }
     if (view === 'studio') {
-      current = null; frameReady = false; updateButtons();
+      current = null; frameReady = false; saving = false; updateButtons();
       await renderShelf(parts[1] === 'trash' ? 'trash' : 'drafts');
       return;
     }
     boardView.classList.add('loading');
     try {
       const rec = await getBoard(decodeURIComponent(parts.slice(1).join('/')));
+      if (!fresh()) return;
       if (!rec) { toast('board not found', 'error'); location.hash = '#studio/drafts'; return; }
       if (!rec.blob) { toast('board has no editable file', 'error'); location.hash = '#studio/drafts'; return; }
-      await openBoard(rec);
-    } finally { boardView.classList.remove('loading'); }
+      await openBoard(rec, seq);
+    } finally { if (fresh()) boardView.classList.remove('loading'); }
   }
+  const applyRoute = () => runRoute(applyRouteNow);
 
   async function hashChanged() {
     const target = location.hash;
     if (leavingBoard) return;
     if (current && dirty && !boardView.hidden && target !== lastHash) {
       leavingBoard = true;
-      let save = false, leave = false;
+      let leave = false;
       try {
-        save = await askConfirm('unsaved changes', 'save changes before leaving? your unsaved edits will be lost', { ok: 'save', cancel: "don't save" });
-        leave = true;
+        const save = await askConfirm('unsaved changes', 'save changes before leaving? your unsaved edits will be lost',
+          { ok: 'save', cancel: "don't save" }, 'save changes before leaving?');
         if (save) await askSave('quine');
         else { dirty = false; saving = false; updateButtons(); }
-      } catch (err) { toast(err.message || String(err), 'error'); }
-      finally { leavingBoard = false; }
-      if (leave) await applyRoute();
+        leave = true;
+      } catch (err) {
+        toast(err.message || String(err), 'error');
+        history.replaceState(null, '', lastHash);
+        return;
+      } finally { leavingBoard = false; }
+      if (leave) await applyRouteNow();
       return;
     }
-    await applyRoute();
+    await applyRouteNow();
   }
 
-  function openDialog() { if (!dialog.open) dialog.show(); syncDialogLayer(); }
+  function openDialog() { showDialog(dialog); }
   $('studio-bookmarklet').addEventListener('click', openDialog);
   $('board-bookmarklet').addEventListener('click', openDialog);
   $('empty-bm').addEventListener('click', openDialog);
-  $('bm-close').addEventListener('click', () => dialog.close());
-  $('bm-done').addEventListener('click', () => dialog.close());
-  $('bm-copy').addEventListener('click', async () => {
+  $('bm-close').addEventListener('click', () => closeDialog(dialog));
+  $('bm-done').addEventListener('click', () => closeDialog(dialog));
+  dialog.addEventListener('click', e => { if (e.target === dialog) closeDialog(dialog); });
+  $('bm-copy').addEventListener('click', caught(async () => {
     const fallback = () => {
       const ta = document.createElement('textarea'); ta.className = 'copy-buffer'; ta.value = bmSource;
       document.body.appendChild(ta); ta.select();
@@ -1657,19 +1823,17 @@
     if (bmSource && navigator.clipboard?.writeText) {
       try { await navigator.clipboard.writeText(bmSource); toast('bookmarklet code copied', 'success'); } catch { fallback(); }
     } else fallback();
-  });
+  }));
   (window.scvBookmarkletText || Promise.resolve('')).then(src => {
     if (src.startsWith('javascript:')) { bmSource = src; $('bm-link').href = src; }
     else throw new Error('not a bookmarklet');
   }).catch(() => { $('bm-fallback').hidden = false; $('bm-link').setAttribute('href', 'bookmarklet.js'); });
 
   const navigateToBoard = rec => { location.hash = '#board/' + encodeURIComponent(rec.id); };
-  $('new-board').addEventListener('click', async () => {
-    try {
-      const rec = await newRecord('draft', new Blob([await blankHtml()], { type: 'text/html' }), 'untitled board');
-      navigateToBoard(rec);
-    } catch (err) { toast(err.message || String(err), 'error'); }
-  });
+  $('new-board').addEventListener('click', caught(async () => {
+    const rec = await newRecord('draft', new Blob([await blankHtml()], { type: 'text/html' }), 'untitled board');
+    navigateToBoard(rec);
+  }));
   $('empty-new').addEventListener('click', () => $('new-board').click());
   async function importHtmlFile(file) {
     if (!file) return null;
@@ -1684,20 +1848,21 @@
     } catch (err) { toast(err.message || String(err), 'error'); return null; }
   }
   $('import-board').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', async e => {
+  $('import-file').addEventListener('change', caught(async e => {
     const file = e.target.files[0]; e.target.value = '';
     const rec = await importHtmlFile(file);
     if (rec) navigateToBoard(rec);
-  });
-  $('shelf-search').addEventListener('input', () => renderShelf(shelfTab));
-  $('shelf-sort').addEventListener('change', () => renderShelf(shelfTab));
-  $('empty-trash').addEventListener('click', async () => {
+  }));
+  $('shelf-search').addEventListener('input', caught(() => renderShelf(shelfTab)));
+  $('shelf-sort').addEventListener('change', caught(() => renderShelf(shelfTab)));
+  $('empty-trash').addEventListener('click', caught(async () => {
     const trashed = (await allBoards()).filter(r => r.deletedAt);
-    if (!trashed.length || !await askConfirm('empty trash', 'delete ' + trashed.length + (trashed.length === 1 ? ' board' : ' boards') + ' forever? this cannot be undone')) return;
+    const count = boardCount(trashed);
+    if (!trashed.length || !await askConfirm('empty trash', 'delete ' + count + ' forever? this cannot be undone', {}, 'delete ' + count + ' forever?')) return;
     await purge(trashed.map(r => r.id));
-    renderShelf('trash'); toast('trash emptied', 'success');
-  });
-  $('backup-all').addEventListener('click', async () => {
+    await renderShelf('trash'); toast('trash emptied', 'success');
+  }));
+  $('backup-all').addEventListener('click', caught(async () => {
     const list = await editableRecords();
     const encode = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
     const out = [];
@@ -1708,7 +1873,7 @@
     }
     downloadBlob(new Blob([JSON.stringify({ app: 'scav-studio', version: 1, boards: out }, null, 2)], { type: 'application/json' }), 'scav-studio-backup.json');
     toast('backup downloaded', 'success');
-  });
+  }));
   async function restoreBackupFile(file) {
     if (!file) return false;
     try {
@@ -1730,7 +1895,7 @@
     } catch (err) { toast(err.message || String(err), 'error'); return false; }
   }
   $('restore-backup').addEventListener('click', () => $('restore-file').click());
-  $('restore-file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; restoreBackupFile(file); });
+  $('restore-file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; caught(restoreBackupFile)(file); });
 
   // dropping a workspace backup or a canvas file does the same work as the shelf buttons
   const isFileDrag = dt => !!dt && [...(dt.types || [])].includes('Files');
@@ -1738,7 +1903,7 @@
     if (!isFileDrag(e.dataTransfer)) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
   });
-  document.addEventListener('drop', async e => {
+  document.addEventListener('drop', caught(async e => {
     const dt = e.dataTransfer;
     if (!isFileDrag(dt) || !dt.files.length) return;
     e.preventDefault();
@@ -1755,31 +1920,36 @@
     }
     if (imported) {
       if (files.length === 1) navigateToBoard(imported);
-      else renderShelf(shelfTab);
+      else await renderShelf(shelfTab);
     }
     if (files.length > 1 && ok) toast('processed ' + ok + ' file' + (ok === 1 ? '' : 's'), 'success');
-  });
+  }));
 
-  $('clear-workspace').addEventListener('click', async () => {
+  $('clear-workspace').addEventListener('click', caught(async () => {
     const list = await allBoards();
     if (!list.length) { toast('workspace is empty'); return; }
-    if (!await askConfirm('clear workspace', 'delete ' + list.length + (list.length === 1 ? ' board' : ' boards') + ' forever? this cannot be undone', { ok: 'clear' })) return;
+    const count = boardCount(list);
+    if (!await askConfirm('clear workspace', 'delete ' + count + ' forever? this cannot be undone', { ok: 'clear' }, 'delete ' + count + ' forever?')) return;
     await purge(list.map(r => r.id));
-    renderShelf(shelfTab); toast('workspace cleared', 'success');
-  });
+    await renderShelf(shelfTab); toast('workspace cleared', 'success');
+  }));
 
   $('board-title-display').addEventListener('click', startBoardRename);
-  const resetBoardRename = wireRenameInput($('board-title'), () => current, () => showBoardTitle(current?.title || 'untitled board'), () => renderShelf(shelfTab));
-  $('board-save').addEventListener('click', () => askSave('quine'));
+  const cancelBoardRename = wireRenameInput($('board-title'), () => current,
+    () => showBoardTitle(current?.title || 'untitled board'),
+    () => renderShelf(shelfTab), $('board-title-display'));
+  $('board-save').addEventListener('click', caught(() => askSave('quine')));
   $('board-download').addEventListener('click', () => {
     if (!current?.blob) return;
     openExportDialog(kind => downloadMode(current, kind));
   });
 
-  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
-    if (dialog.open) dialog.close();
-  }));
-  addEventListener('hashchange', () => hashChanged().catch(err => toast(err.message || String(err), 'error')));
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', closeAllDialogs));
+  addEventListener('beforeunload', e => {
+    if (!current || !dirty || boardView.hidden) return;
+    e.preventDefault(); e.returnValue = '';
+  });
+  addEventListener('hashchange', () => { runRoute(hashChanged).catch(err => toast(err.message || String(err), 'error')); });
   Promise.all([applyRoute(), window.scvSurfaceReady || Promise.resolve()])
     .catch(err => toast(err.message || String(err), 'error'))
     .finally(() => document.documentElement.classList.remove('booting'));

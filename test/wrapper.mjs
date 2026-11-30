@@ -231,6 +231,52 @@ try {
   });
 
   await reset();
+  await run('unknown files are rejected with one error toast', async () => {
+    await drop([
+      { name: 'notes.txt', type: 'text/plain', body: JSON.stringify('just notes') },
+      { name: 'random.html', type: 'text/html', body: JSON.stringify('<html><body><p>not a board</p></body></html>') },
+      { name: 'random.json', type: 'application/json', body: JSON.stringify('{"hello":1}') }
+    ]);
+    const r = await js(`({ toast: document.getElementById('toast').textContent, error: document.getElementById('toast').classList.contains('error'), success: document.getElementById('toast').classList.contains('success'), cards: document.querySelectorAll('.board-card').length })`);
+    return [r.toast === 'not a scavenger board or backup' && r.error && !r.success && r.cards === 0, r];
+  });
+  await run('lax shape check accepts quine, canvas and publish', async () => {
+    const shaped = (name, body) => ({ name, type: 'text/html', body: JSON.stringify(body) });
+    await drop([
+      shaped('quine.html', '<html data-scv-runtime="2.0.0"><body><script id="scv-studio"></script><scv-patchbay></scv-patchbay></body></html>'),
+      shaped('canvas.html', '<html data-scv-runtime="2.0.0"><body><script id="scv-canvas"></script><scv-patchbay></scv-patchbay></body></html>'),
+      shaped('publish.html', '<html data-scv-runtime="2.0.0"><body><scv-patchbay></scv-patchbay></body></html>')
+    ]);
+    const r = await js(`({ hash: location.hash, toast: document.getElementById('toast').textContent, titles: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent) })`);
+    return [r.hash === '#studio/drafts' && r.toast === 'processed 3 files' && ['quine', 'canvas', 'publish'].every(n => r.titles.includes(n)), r];
+  });
+  await reset();
+  await run('drops over the embedded board are ignored', async () => {
+    const r = await js(`(async () => {
+      const dt = new DataTransfer(); dt.items.add(new File(['<html data-scv-runtime="2.0.0"><body><scv-patchbay></scv-patchbay></body></html>'], 'over-board.html', { type: 'text/html' }));
+      const target = document.querySelector('.board-frame-wrap');
+      const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt });
+      target.dispatchEvent(over);
+      target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      await new Promise(res => setTimeout(res, 500));
+      return { prevented: over.defaultPrevented, cards: document.querySelectorAll('.board-card').length, toast: document.getElementById('toast').textContent };
+    })()`);
+    return [!r.prevented && r.cards === 0 && r.toast === '', r];
+  });
+  await run('ctrl/cmd+o opens the quick import picker', async () => {
+    const r = await js(`(() => {
+      const input = document.getElementById('quick-import-file'); let picks = 0;
+      input.click = () => { picks++; };
+      const ctrl = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
+      document.dispatchEvent(ctrl);
+      const meta = new KeyboardEvent('keydown', { key: 'O', metaKey: true, bubbles: true, cancelable: true });
+      document.dispatchEvent(meta);
+      return { picks, prevented: ctrl.defaultPrevented && meta.defaultPrevented, accept: input.getAttribute('accept') };
+    })()`);
+    return [r.picks === 2 && r.prevented && r.accept.includes('.html') && r.accept.includes('.json'), r];
+  });
+
+  await reset();
   await run('shelf and board renames preserve case and commit on Enter', async () => {
     await drop([sampleHtml('Original Name.html')]);
     await wait(900);

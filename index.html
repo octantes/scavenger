@@ -781,6 +781,7 @@
           <button class="btn success" id="new-board">+ new board</button>
           <button class="btn" id="import-board">import html</button>
           <input type="file" id="import-file" accept=".html,text/html" hidden>
+          <input type="file" id="quick-import-file" accept=".html,.htm,.json,text/html,application/json" multiple hidden>
           <button class="btn danger" id="empty-trash" hidden>empty trash</button>
         </div>
       </div>
@@ -1196,6 +1197,7 @@
   $('dialog-backdrop').addEventListener('click', closeTopDialog);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.querySelector('dialog.studio-dialog[open]')) { e.preventDefault(); closeTopDialog(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('quick-import-file').click(); }
   });
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -1415,10 +1417,15 @@
   }
 
   const OLD_BOARD = 'boards before v2.0 not supported, open the file directly - sorry!';
-  const isOldBoard = text => {
+  // a quine, canvas and publish all carry the runtime stamp and one patchbay root
+  const boardKind = text => {
     const doc = new DOMParser().parseFromString(text, 'text/html');
-    return parseFloat(doc.documentElement?.getAttribute('data-scv-runtime')) < 2 || !!doc.querySelector('.comp-wrapper');
+    const version = parseFloat(doc.documentElement?.getAttribute('data-scv-runtime'));
+    if (version < 2 || doc.querySelector('.comp-wrapper')) return 'old';
+    if (Number.isFinite(version) && doc.querySelector('scv-patchbay')) return 'board';
+    return 'unknown';
   };
+  const isOldBoard = text => boardKind(text) === 'old';
 
   // a shared canvas has no editor; fold its payload into the blank quine so it becomes editable
   async function asDraft(text) {
@@ -1835,24 +1842,19 @@
     navigateToBoard(rec);
   }));
   $('empty-new').addEventListener('click', () => $('new-board').click());
-  async function importHtmlFile(file) {
-    if (!file) return null;
-    try {
-      const text = await file.text(), title = file.name.replace(/\.html?$/i, '');
-      if (isOldBoard(text)) throw new Error(OLD_BOARD);
-      const isQuine = /<script[^>]+id=["']scv-studio["']/.test(text);
-      const source = isQuine ? text : await asDraft(text);
-      const rec = await newRecord('draft', new Blob([source], { type: 'text/html' }), title);
-      toast('imported ' + rec.title, 'success');
-      return rec;
-    } catch (err) { toast(err.message || String(err), 'error'); return null; }
+  async function importHtmlText(text, title) {
+    if (isOldBoard(text)) throw new Error(OLD_BOARD);
+    const isQuine = /<script[^>]+id=["']scv-studio["']/.test(text);
+    const source = isQuine ? text : await asDraft(text);
+    const rec = await newRecord('draft', new Blob([source], { type: 'text/html' }), title);
+    toast('imported ' + rec.title, 'success');
+    return rec;
   }
   $('import-board').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', caught(async e => {
-    const file = e.target.files[0]; e.target.value = '';
-    const rec = await importHtmlFile(file);
-    if (rec) navigateToBoard(rec);
-  }));
+  $('import-file').addEventListener('change', e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (files.length) caught(() => processFiles(files))();
+  });
   $('shelf-search').addEventListener('input', caught(() => renderShelf(shelfTab)));
   $('shelf-sort').addEventListener('change', caught(() => renderShelf(shelfTab)));
   $('empty-trash').addEventListener('click', caught(async () => {
@@ -1874,56 +1876,85 @@
     downloadBlob(new Blob([JSON.stringify({ app: 'scav-studio', version: 1, boards: out }, null, 2)], { type: 'application/json' }), 'scav-studio-backup.json');
     toast('backup downloaded', 'success');
   }));
+  function parseBackup(text) {
+    const data = JSON.parse(text);
+    if (data?.app !== 'scav-studio' || !Array.isArray(data.boards)) throw new Error('not a scav studio backup');
+    return data;
+  }
+  async function restoreBackupData(data) {
+    const decode = async v => v && /^data:/.test(v) ? await (await fetch(v)).blob() : null;
+    let n = 0;
+    for (const row of data.boards) {
+      if (!row || !row.id) continue;
+      const rec = { ...row };
+      const blob = await decode(row.blob);
+      if (!blob) continue;
+      rec.blob = blob; rec.kind = 'draft';
+      await putBoard(rec); n++;
+    }
+    if (!n) { toast('nothing to restore', 'error'); return false; }
+    await renderShelf(shelfTab); toast('restored ' + n + ' boards', 'success');
+    return true;
+  }
   async function restoreBackupFile(file) {
     if (!file) return false;
-    try {
-      const data = JSON.parse(await file.text());
-      if (data.app !== 'scav-studio' || !Array.isArray(data.boards)) throw new Error('not a scav studio backup');
-      const decode = async v => v && /^data:/.test(v) ? await (await fetch(v)).blob() : null;
-      let n = 0;
-      for (const row of data.boards) {
-        if (!row || !row.id) continue;
-        const rec = { ...row };
-        const blob = await decode(row.blob);
-        if (!blob) continue;
-        rec.blob = blob; rec.kind = 'draft';
-        await putBoard(rec); n++;
-      }
-      if (!n) { toast('nothing to restore', 'error'); return false; }
-      await renderShelf(shelfTab); toast('restored ' + n + ' boards', 'success');
-      return true;
-    } catch (err) { toast(err.message || String(err), 'error'); return false; }
+    try { return await restoreBackupData(parseBackup(await file.text())); }
+    catch (err) { toast(err.message || String(err), 'error'); return false; }
   }
   $('restore-backup').addEventListener('click', () => $('restore-file').click());
   $('restore-file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; caught(restoreBackupFile)(file); });
 
-  // dropping a workspace backup or a canvas file does the same work as the shelf buttons
+  // classify workspace backups and quine/canvas/publish boards before importing any file
   const isFileDrag = dt => !!dt && [...(dt.types || [])].includes('Files');
-  document.addEventListener('dragover', e => {
-    if (!isFileDrag(e.dataTransfer)) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
-  });
-  document.addEventListener('drop', caught(async e => {
-    const dt = e.dataTransfer;
-    if (!isFileDrag(dt) || !dt.files.length) return;
-    e.preventDefault();
-    const files = [...dt.files];
-    let ok = 0, imported = null;
+  const overBoardFrame = target => !!target?.closest?.('.board-frame-wrap, #board-frame');
+  async function classifyFile(file) {
+    const name = file.name || '';
+    if (/\.json$/i.test(name) || file.type === 'application/json') {
+      try { return { kind: 'backup', data: parseBackup(await file.text()) }; }
+      catch { return { kind: 'unknown' }; }
+    }
+    if (/\.html?$/i.test(name) || file.type === 'text/html') {
+      const text = await file.text(), kind = boardKind(text);
+      if (kind !== 'unknown') return { kind, text };
+    }
+    return { kind: 'unknown' };
+  }
+  async function processFiles(files) {
+    let ok = 0, imported = null, unknown = 0, old = 0;
     for (const file of files) {
-      const backup = /\.json$/i.test(file.name) || file.type === 'application/json';
-      if (backup) {
-        if (await restoreBackupFile(file)) ok++;
-      } else {
-        const rec = await importHtmlFile(file);
-        if (rec) { imported = rec; ok++; }
-      }
+      const found = await classifyFile(file);
+      if (found.kind === 'backup') {
+        if (await restoreBackupData(found.data)) ok++;
+      } else if (found.kind === 'board') {
+        try {
+          const rec = await importHtmlText(found.text, file.name.replace(/\.html?$/i, ''));
+          if (rec) { imported = rec; ok++; }
+        } catch (err) { toast(err.message || String(err), 'error'); unknown++; }
+      } else if (found.kind === 'old') { toast(OLD_BOARD, 'error'); old++; }
+      else unknown++;
     }
     if (imported) {
       if (files.length === 1) navigateToBoard(imported);
       else await renderShelf(shelfTab);
     }
-    if (files.length > 1 && ok) toast('processed ' + ok + ' file' + (ok === 1 ? '' : 's'), 'success');
+    const skipped = unknown + old;
+    if (unknown && !ok && !old) toast('not a scavenger board or backup', 'error');
+    else if (files.length > 1 && ok) toast('processed ' + ok + ' files' + (skipped ? ', skipped ' + skipped : ''), skipped ? 'error' : 'success');
+  }
+  document.addEventListener('dragover', e => {
+    if (overBoardFrame(e.target) || !isFileDrag(e.dataTransfer)) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+  });
+  document.addEventListener('drop', caught(async e => {
+    const dt = e.dataTransfer;
+    if (overBoardFrame(e.target) || !isFileDrag(dt) || !dt.files.length) return;
+    e.preventDefault();
+    await processFiles([...dt.files]);
   }));
+  $('quick-import-file').addEventListener('change', e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (files.length) caught(() => processFiles(files))();
+  });
 
   $('clear-workspace').addEventListener('click', caught(async () => {
     const list = await allBoards();

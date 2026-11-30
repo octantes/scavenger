@@ -320,6 +320,28 @@ try {
     })()`);
     return [r.tab === 0 && r.hash.startsWith('#board/'), r];
   });
+  await run('board frame is sandboxed and loaded from srcdoc', async () => {
+    const r = await js(`(() => { const f = document.getElementById('board-frame'); const src = f.getAttribute('srcdoc') || '';
+      return { sandbox: f.getAttribute('sandbox'), srcdoc: f.hasAttribute('srcdoc'), src: f.getAttribute('src'), blocked: f.contentDocument === null, bridge: src.includes('scvShelf'), patchbay: src.includes('<scv-patchbay>') }; })()`);
+    return [r.sandbox === 'allow-scripts allow-downloads' && r.srcdoc && r.src === null && r.blocked && r.bridge && r.patchbay, r];
+  });
+  await run('export frames are sandboxed srcdoc frames', async () => {
+    const r = await js(`(async () => {
+      location.hash = '#studio/drafts';
+      await new Promise(res => setTimeout(res, 700));
+      const seen = [], append = document.body.appendChild.bind(document.body);
+      document.body.appendChild = el => { if (el.classList?.contains('export-frame')) seen.push(el); return append(el); };
+      document.querySelector('.board-card [data-action=download]').click();
+      await new Promise(res => setTimeout(res, 150));
+      const mode = document.querySelector('#export-dialog button[data-mode=quine]');
+      if (mode) mode.click();
+      await new Promise(res => setTimeout(res, 700));
+      document.body.appendChild = append;
+      return { frames: seen.map(f => ({ sandbox: f.getAttribute('sandbox'), srcdoc: f.hasAttribute('srcdoc'), src: f.getAttribute('src') })), toast: document.getElementById('toast').textContent };
+    })()`);
+    const f = r.frames?.[0] || {};
+    return [r.frames?.length === 1 && f.sandbox === 'allow-scripts' && f.srcdoc === true && f.src === null && r.toast === 'downloaded quine', r];
+  });
 
   await reset();
   await run('bookmarklet dialog link carries the fetched kernel and buttons share one template', async () => {
@@ -373,15 +395,18 @@ try {
     await drop([sampleHtml('Save Timeout.html')]);
     await wait(900);
     const started = await js(`(async () => {
-      const target = document.getElementById('board-frame').contentWindow, original = target.postMessage.bind(target);
-      target.postMessage = (...args) => { if (args[0]?.scvShelf === 'save') return; return original(...args); };
-      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: target }));
-      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: target }));
+      // the sandboxed frame's postMessage can't be patched from here, so use a same-origin source
+      const board = document.getElementById('board-frame'), decoy = document.createElement('iframe');
+      document.body.appendChild(decoy);
+      const w = decoy.contentWindow; w.postMessage = () => {};
+      Object.defineProperty(board, 'contentWindow', { configurable: true, get: () => w });
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: w }));
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: w }));
       await new Promise(res => setTimeout(res, 100));
       document.getElementById('board-save').click();
       await new Promise(res => setTimeout(res, 50));
       const label = document.getElementById('board-save-label').textContent;
-      target.postMessage = original;
+      delete board.contentWindow; decoy.remove();
       return label;
     })()`);
     await wait(4300);
@@ -393,20 +418,58 @@ try {
     await drop([sampleHtml('Save Queue.html')]);
     await wait(900);
     const r = await js(`(async () => {
-      const target = document.getElementById('board-frame').contentWindow, original = target.postMessage.bind(target);
-      window.__savePosts = 0; window.__saveReplies = 0;
-      window.addEventListener('message', e => { if (e.data?.scvShelf === 1 && e.data.type === 'saved') window.__saveReplies++; });
-      target.postMessage = (...args) => { if (args[0]?.scvShelf === 'save' && args[0]?.kind === 'quine') window.__savePosts++; return original(...args); };
-      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: target }));
-      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: target }));
+      const board = document.getElementById('board-frame'), decoy = document.createElement('iframe');
+      document.body.appendChild(decoy);
+      const w = decoy.contentWindow, tokens = [];
+      w.postMessage = m => { if (m?.scvShelf === 'save' && m.kind === 'quine') tokens.push(m.token); };
+      Object.defineProperty(board, 'contentWindow', { configurable: true, get: () => w });
+      let replies = 0;
+      const count = e => { if (e.data?.scvShelf === 1 && e.data.type === 'saved') replies++; };
+      addEventListener('message', count);
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'ready' }, source: w }));
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'dirty' }, source: w }));
       await new Promise(res => setTimeout(res, 100));
       const label = document.getElementById('board-save-label').textContent;
       const btn = document.getElementById('board-save'); btn.click(); btn.disabled = false; btn.click();
-      await new Promise(res => setTimeout(res, 3000));
-      target.postMessage = original;
-      return { label, posts: window.__savePosts, replies: window.__saveReplies, after: document.getElementById('board-save-label').textContent, disabled: btn.disabled, toast: document.getElementById('toast').textContent };
+      await new Promise(res => setTimeout(res, 50));
+      const id = decodeURIComponent(location.hash.split('/').pop());
+      for (const token of tokens) {
+        window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'saved', id, token, kind: 'quine', blob: new Blob(['<html></html>'], { type: 'text/html' }) }, source: w }));
+        await new Promise(res => setTimeout(res, 100));
+      }
+      await new Promise(res => setTimeout(res, 1500));
+      removeEventListener('message', count);
+      const out = { label, posts: tokens.length, replies, after: document.getElementById('board-save-label').textContent, disabled: btn.disabled, toast: document.getElementById('toast').textContent };
+      delete board.contentWindow; decoy.remove();
+      return out;
     })()`);
-    return [r.label === 'unsaved' && r.posts === 2 && r.replies === 2 && r.after !== 'saving...' && r.disabled === false && r.toast === 'saved', r];
+    return [r.label === 'unsaved' && r.posts === 2 && r.replies === 2 && r.after === 'saved' && r.disabled === true && r.toast === 'saved', r];
+  });
+  await reset();
+  await run('forged save replies cannot write boards', async () => {
+    await drop([sampleHtml('victim.html'), sampleHtml('open board.html')]);
+    await wait(900);
+    const r = await js(`(async () => {
+      const cards = [...document.querySelectorAll('.board-card')], cardOf = t => cards.find(c => c.querySelector('.board-title').textContent === t);
+      const victimId = cardOf('victim').dataset.id, openId = cardOf('open board').dataset.id;
+      const read = id => new Promise((res, rej) => {
+        const open = indexedDB.open('scav-studio', 1);
+        open.onsuccess = () => { const db = open.result, g = db.transaction('boards', 'readonly').objectStore('boards').get(id);
+          g.onsuccess = async () => { const rec = g.result; db.close(); res(rec && { id: rec.id, text: await rec.blob.text() }); };
+          g.onerror = () => rej(g.error); };
+        open.onerror = () => rej(open.error);
+      });
+      const beforeVictim = await read(victimId);
+      cardOf('open board').click();
+      await new Promise(r => setTimeout(r, 1000));
+      const beforeOpen = await read(openId), target = document.getElementById('board-frame').contentWindow;
+      const forged = (id, token) => window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'saved', id, token, blob: new Blob(['<html>pwned</html>'], { type: 'text/html' }) }, source: target }));
+      forged(victimId, 'forged'); forged(openId, 'forged');
+      window.dispatchEvent(new MessageEvent('message', { data: { scvShelf: 1, type: 'error', token: 'forged', message: 'pwned' }, source: target }));
+      await new Promise(r => setTimeout(r, 500));
+      return { beforeVictim, afterVictim: await read(victimId), beforeOpen, afterOpen: await read(openId), toast: document.getElementById('toast').textContent };
+    })()`);
+    return [r.beforeVictim?.text === r.afterVictim?.text && r.beforeOpen?.text === r.afterOpen?.text && r.toast !== 'saved' && r.toast !== 'pwned', r];
   });
 
   ok(uncaught.length === 0, `no uncaught errors (${uncaught.slice(0, 3)})`);

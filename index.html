@@ -1409,11 +1409,10 @@
     // a fresh browsing context each time: reusing one re-registers patchbay's canvas addon on every load,
     // so two wheel handlers fight over the view and panning stops after a little movement
     const fresh = frame.cloneNode(false);
+    fresh.setAttribute('sandbox', 'allow-scripts allow-downloads');
     frame.replaceWith(fresh); frame = fresh;
-    // write into its about:blank document - navigating an iframe adds its own history entry,
-    // so the first browser back blanks the frame instead of leaving the board
-    const doc = frame.contentDocument;
-    doc.open(); doc.write(withBridge(html)); doc.close();
+    // srcdoc adds no history entry; the sandbox keeps the board off the wrapper origin
+    frame.srcdoc = withBridge(html);
   }
 
   const OLD_BOARD = 'boards before v2.0 not supported, open the file directly - sorry!';
@@ -1698,18 +1697,18 @@
     return new Promise((resolve, reject) => {
       const token = 'export-' + uid(), f = document.createElement('iframe');
       f.title = 'export ' + kind; f.setAttribute('aria-hidden', 'true'); f.className = 'export-frame';
-      const url = URL.createObjectURL(new Blob([withBridge(html)], { type: 'text/html' }));
+      f.setAttribute('sandbox', 'allow-scripts');
+      f.srcdoc = withBridge(html);
       let settled = false;
       const finish = (fn, value) => {
         if (settled) return; settled = true;
         clearTimeout(timer); exporters.delete(token);
-        try { URL.revokeObjectURL(url); } catch {}
         f.remove(); fn(value);
       };
       const timer = setTimeout(() => finish(reject, new Error('export timed out')), 12000);
       exporters.set(token, { frame: f, kind, started: false,
         done: blob => finish(resolve, blob), fail: err => finish(reject, err) });
-      document.body.appendChild(f); f.src = url;
+      document.body.appendChild(f);
     });
   }
   async function downloadMode(rec, kind) {
@@ -1736,14 +1735,17 @@
       return;
     }
     if (!current || e.source !== frame.contentWindow) return;
+    const active = activeSave;
     if (d.type === 'ready') { frameReady = true; updateButtons(); }
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
     else if (d.type === 'error') {
+      if (!active || d.token !== active.token || e.source !== active.target) return;
       const message = d.message || 'save failed';
       settleSave(d.token, false, new Error(message));
       toast(message, 'error');
     }
     else if (d.type === 'saved') {
+      if (!active || d.id !== active.id || d.token !== active.token || e.source !== active.target) return;
       try {
         const rec = await getBoard(d.id);
         if (!rec) throw new Error('board not found');

@@ -2,7 +2,8 @@
 
 import { launchChrome, connect } from './_cdp.mjs';
 import { createServer } from 'http';
-import { readFileSync } from 'fs';
+import { readFileSync, mkdtempSync, readdirSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { dirname, join, extname } from 'path';
 
@@ -15,13 +16,15 @@ const indexSrc = readFileSync(join(root, 'index.html'), 'utf8');
 const FILES = {
   '/': 'index.html', '/index.html': 'index.html', '/bookmarklet.js': 'bookmarklet.js',
   '/patchbay.html': 'patchbay.html', '/assets/noise.webp': 'assets/noise.webp',
+  '/quests.mjs': 'quests.mjs',
 };
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp' };
-let bmFetches = 0;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp' };
+let bmFetches = 0, questFetches = 0;
 const srv = createServer((req, res) => {
   const name = FILES[req.url.split('?')[0]];
   if (!name) { res.statusCode = 404; return res.end(); }
   if (name === 'bookmarklet.js') bmFetches++;
+  if (name === 'quests.mjs') questFetches++;
   try {
     res.setHeader('content-type', MIME[extname(name)] || 'application/octet-stream');
     res.end(readFileSync(join(root, name)));
@@ -163,6 +166,12 @@ try {
     return [r.inline && r.loaded && r.scaled && r.minified && r.shortId && near, r];
   });
   await run('no native dialog helpers in the wrapper', async () => [!/\b(alert|confirm|prompt)\s*\(/.test(indexSrc), 'source scan']);
+  await run('bookmarklet drag data is scoped to data-bm-button', async () => [indexSrc.includes('button.bm-shimmer-btn[data-bm-button]'), 'source scan']);
+  await run('quest command drops the flag on file protocol', async () => {
+    const r = { local: indexSrc.includes("const localFile = location.protocol === 'file:'"), plain: indexSrc.includes("localFile ? 'node quests.mjs'"), hosted: indexSrc.includes("--allow-origin '${location.origin}'") };
+    return [r.local && r.plain && r.hosted, r];
+  });
+  await run('dialog copy uses hyphens, not em dashes', async () => [!/[—–]/.test(indexSrc), 'source scan']);
   await run('no publish-only compatibility paths remain', async () => [!/rec\.published|row\.published|normalizeRecord|#studio\/publishes|publish-only/.test(indexSrc), 'source scan']);
   await run('boot gate has a failsafe timeout', async () => [/classList\.add\('booting'\);\s*setTimeout\(\(\) => document\.documentElement\.classList\.remove\('booting'\),\s*3000\)/.test(indexSrc), 'source scan']);
 
@@ -365,6 +374,202 @@ try {
     await js(`document.getElementById('bm-done').click()`);
     const open = await js(`document.getElementById('bm-dialog').open`);
     return [open === false, open];
+  });
+  await run('quest button mirrors the bookmarklet button with its own icon', async () => {
+    const r = await js(`(() => {
+      const bm = document.getElementById('empty-bm'), q = document.getElementById('empty-quests');
+      const box = e => e.getBoundingClientRect(), style = e => { const s = getComputedStyle(e); return { cls: e.className, bg: s.backgroundColor, display: s.display }; };
+      return { bm: style(bm), q: style(q), word: q.querySelector('.bm-word').textContent, label: q.getAttribute('aria-label'), icon: q.querySelector('svg use').getAttribute('href'),
+        bmIcon: bm.querySelector('svg use').getAttribute('href'), right: Math.round(box(q).x) >= Math.round(box(bm).right),
+        sameY: Math.abs(box(q).y - box(bm).y) < 2, topHidden: document.getElementById('studio-quests').hidden === document.getElementById('studio-bookmarklet').hidden };
+    })()`);
+    return [r.bm.cls === r.q.cls && r.bm.bg === r.q.bg && r.bm.display === r.q.display && r.word === 'get quests' && r.label === 'get quests' && r.icon === '#quest-pulse' && r.bmIcon === '#bm-star' && r.right && r.sameY && r.topHidden, r];
+  });
+  await run('board has a matching get quests button and opens the dialog', async () => {
+    const r = await js(`(() => {
+      const bm = document.getElementById('board-bookmarklet'), q = document.getElementById('board-quests');
+      const a = getComputedStyle(bm), b = getComputedStyle(q);
+      return { cls: q.className === bm.className, bg: b.backgroundColor === a.backgroundColor, word: q.querySelector('.bm-word').textContent,
+        label: q.getAttribute('aria-label'), icon: q.querySelector('svg use').getAttribute('href'), right: q.getBoundingClientRect().x >= bm.getBoundingClientRect().right,
+        data: q.hasAttribute('data-quest-button'), bmData: bm.hasAttribute('data-bm-button') };
+    })()`);
+    await js(`document.getElementById('board-quests').click()`);
+    const open = await js(`document.getElementById('quest-dialog').open`);
+    await js(`document.getElementById('quest-done').click()`);
+    return [r.cls && r.bg && r.word === 'get quests' && r.label === 'get quests' && r.icon === '#quest-pulse' && r.right && r.data && r.bmData && open === true, { ...r, open }];
+  });
+  await run('button labels sit slightly above center and icons stay put', async () => {
+    const r = await js(`(() => {
+      const ids = ['empty-bm', 'empty-quests', 'studio-bookmarklet', 'studio-quests'], was = ids.map(id => document.getElementById(id).hidden);
+      ids.forEach(id => { document.getElementById(id).hidden = false; });
+      const out = ids.map(id => {
+        const el = document.getElementById(id), b = el.getBoundingClientRect(), word = el.querySelector('.bm-word');
+        const range = document.createRange(); range.selectNodeContents(word.firstChild); const wt = range.getBoundingClientRect();
+        const it = el.querySelector('svg').getBoundingClientRect();
+        return { id, word: +((wt.y + wt.height / 2) - (b.y + b.height / 2)).toFixed(2), icon: +((it.y + it.height / 2) - (b.y + b.height / 2)).toFixed(2) };
+      });
+      ids.forEach((id, i) => { document.getElementById(id).hidden = was[i]; });
+      return out;
+    })()`);
+    return [r.every(x => x.word <= -.5 && x.word >= -1.5 && Math.abs(x.icon) < .5), r];
+  });
+  await run('quest shimmer mirrors bookmarklet phase and direction', async () => {
+    const r = await js(`(() => {
+      const pick = sel => { const el = document.querySelector(sel), a = el.getAnimations()[0], wasTime = a.currentTime, wasRunning = a.playState === 'running'; a.pause(); return { el, a, wasTime, wasRunning }; };
+      const bm = pick('#empty-bm .bm-word'), q = pick('#empty-quests .bm-word');
+      const sample = ms => { bm.a.currentTime = ms; q.a.currentTime = ms;
+        return { bm: { name: bm.a.animationName, pos: parseFloat(getComputedStyle(bm.el).backgroundPosition) },
+          q: { name: q.a.animationName, pos: parseFloat(getComputedStyle(q.el).backgroundPosition) } }; };
+      const at100 = sample(10000 / 3), at125 = sample(12500 / 3);
+      [bm, q].forEach(x => { x.a.currentTime = x.wasTime; if (x.wasRunning) x.a.play(); });
+      return { at100, at125, boardBm: getComputedStyle(document.querySelector('#board-bookmarklet .bm-word')).animationName,
+        boardQuest: getComputedStyle(document.querySelector('#board-quests .bm-word')).animationName };
+    })()`);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const reduced = await js(`({ bm: getComputedStyle(document.querySelector('#empty-bm .bm-word')).animationName,
+      q: getComputedStyle(document.querySelector('#empty-quests .bm-word')).animationName })`);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    const near = (a, b) => Math.abs(a - b) < 1, mirrored = s => s.bm.name === 'bm-shimmer' && s.q.name === 'bm-shimmer-mirror' && near(s.bm.pos + s.q.pos, 100);
+    return [mirrored(r.at100) && mirrored(r.at125) && near(r.at100.bm.pos, 100) && near(r.at125.bm.pos, 125)
+      && r.boardBm === 'bm-shimmer' && r.boardQuest === 'bm-shimmer-mirror'
+      && reduced.bm === 'none' && reduced.q === 'none', { ...r, reduced }];
+  });
+  await run('quest buttons do not inherit bookmarklet drag data', async () => {
+    const r = await js(`(() => { const dt = new DataTransfer();
+      document.getElementById('board-quests').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt, clientX: 100, clientY: 100 }));
+      document.getElementById('board-quests').dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+      return { uri: dt.getData('text/uri-list'), text: dt.getData('text/plain') }; })()`);
+    return [r.uri === '' && r.text === '', r];
+  });
+  await run('studio get buttons collapse to icons at staggered widths', async () => {
+    const words = `({ bm: getComputedStyle(document.querySelector('#empty-bm .bm-word')).display, q: getComputedStyle(document.querySelector('#empty-quests .bm-word')).display })`;
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    const at360 = await js(words);
+    await send('Emulation.setDeviceMetricsOverride', { width: 300, height: 640, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    const at300 = await js(words);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    return [at360.bm === 'block' && at360.q === 'none' && at300.bm === 'none' && at300.q === 'none', { at360, at300 }];
+  });
+  await run('board get buttons collapse to icons at staggered widths', async () => {
+    const words = `({ bm: getComputedStyle(document.querySelector('#board-bookmarklet .bm-word')).display, q: getComputedStyle(document.querySelector('#board-quests .bm-word')).display })`;
+    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    const at1200 = await js(words);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    const at1100 = await js(words);
+    await send('Emulation.setDeviceMetricsOverride', { width: 768, height: 640, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    const layout = await js(`(() => {
+      const studio = document.getElementById('studio-view'), board = document.getElementById('board-view');
+      const sb = studio.hidden, bb = board.hidden; studio.hidden = true; board.hidden = false;
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const bm = box('#board-bookmarklet'), q = box('#board-quests'), dl = box('#board-download'), sv = box('#board-save'), title = box('.board-title-wrap');
+      const hit = (a, b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
+      const overlaps = hit(bm, q) || hit(q, dl) || hit(dl, sv) || hit(title, bm);
+      studio.hidden = sb; board.hidden = bb;
+      return overlaps;
+    })()`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+    await wait(120);
+    return [at1200.bm === 'none' && at1200.q === 'block' && at1100.bm === 'none' && at1100.q === 'none' && layout === false, { at1200, at1100, layout }];
+  });
+  await run('quest dialog explains setup with numbered steps and this origin', async () => {
+    await js(`document.getElementById('empty-quests').click()`);
+    await wait(150);
+    const r = await js(`(() => { const d = document.getElementById('quest-dialog'), steps = [...d.querySelectorAll('.step')];
+      return { open: d.open, cls: d.className, title: document.getElementById('quest-dialog-title').textContent,
+        nums: steps.map(s => s.querySelector('.n').textContent), paired: steps.every(s => s.querySelector('.dialog-long') && s.querySelector('.dialog-short')),
+        guide: steps.map(s => s.textContent).join(' '), noCode: !steps.some(s => s.querySelector('code')),
+        command: d.querySelector('#quest-command').textContent, copy: !!d.querySelector('#quest-copy'),
+        download: d.querySelector('#quest-download').getAttribute('download'), href: d.querySelector('#quest-download').getAttribute('href'),
+        backdrop: !document.getElementById('dialog-backdrop').hidden };
+    })()`);
+    await js(`document.getElementById('quest-done').click()`);
+    const closed = await js(`document.getElementById('quest-dialog').open === false`);
+    const expected = `node quests.mjs --allow-origin '${base}'`;
+    const guided = /bookmarklet/.test(r.guide) && /quest selector/.test(r.guide) && /quest node/.test(r.guide) && !/wire/i.test(r.guide) && r.noCode;
+    return [r.open && closed && r.cls === 'studio-dialog' && r.title === 'quests' && r.nums.join('') === '123' && r.paired && guided && r.command === expected && r.copy && r.download === 'quests.mjs' && r.href === 'quests.mjs' && r.backdrop, { ...r, closed, guided }];
+  });
+  await run('quest copy button copies the command', async () => {
+    await js(`window.__copied = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } });
+      document.getElementById('empty-quests').click(); document.getElementById('quest-copy').click()`);
+    await wait(250);
+    const r = await js(`({ copied: window.__copied, toast: document.getElementById('toast').textContent })`);
+    await js(`document.getElementById('quest-done').click()`);
+    return [r.copied === `node quests.mjs --allow-origin '${base}'` && r.toast === 'command copied', r];
+  });
+  await run('quest download button fetches quests.mjs directly', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scv-quest-dl-'));
+    try {
+      await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
+      questFetches = 0;
+      await js(`document.getElementById('empty-quests').click(); document.getElementById('quest-download').click()`);
+      await wait(1200);
+      const files = readdirSync(dir), source = files.includes('quests.mjs') ? readFileSync(join(dir, 'quests.mjs'), 'utf8') : '';
+      const r = { fetches: questFetches, files, hasEngine: source.includes('QuestEngine'), toast: await js(`document.getElementById('toast').textContent`) };
+      await js(`document.getElementById('quest-done').click()`);
+      return [r.fetches === 1 && files.includes('quests.mjs') && r.hasEngine && r.toast === 'quests.mjs downloaded', r];
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  await run('both dialogs open with a short tool explainer', async () => {
+    const read = id => `(() => { const e = document.querySelector('#${id} .dialog-intro'); return { first: e === e.parentElement.firstElementChild,
+      long: e.querySelector('.dialog-long').textContent, short: e.querySelector('.dialog-short').textContent }; })()`;
+    await js(`document.getElementById('studio-bookmarklet').click()`);
+    const bm = await js(read('bm-dialog'));
+    await js(`document.getElementById('bm-done').click()`);
+    await js(`document.getElementById('empty-quests').click()`);
+    const quests = await js(read('quest-dialog'));
+    await js(`document.getElementById('quest-done').click()`);
+    return [bm.first && /kernel/.test(bm.long) && /harvest/.test(bm.long) && /any website/.test(bm.short)
+      && quests.first && /data from a page/.test(quests.long) && /channels/.test(quests.long) && /patchbay/.test(quests.short), { bm, quests }];
+  });
+  await run('quest code block matches drag link height and intro matches step text', async () => {
+    const style = `e => { const s = getComputedStyle(e); return { font: s.fontSize, lh: s.lineHeight, color: s.color, family: s.fontFamily }; }`;
+    await js(`document.getElementById('empty-bm').click()`);
+    const bm = await js(`(() => { const s = ${style}; return { linkH: document.getElementById('bm-link').getBoundingClientRect().height,
+      intro: s(document.querySelector('#bm-dialog .dialog-intro .dialog-long')), step: s(document.querySelector('#bm-dialog .step .dialog-long')) }; })()`);
+    await js(`document.getElementById('bm-done').click()`);
+    await js(`document.getElementById('empty-quests').click()`);
+    const q = await js(`(() => { const s = ${style}, cmd = document.getElementById('quest-command'), cb = cmd.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(cmd.firstChild); const tb = range.getBoundingClientRect();
+      const leftGap = tb.left - cb.left, topGap = tb.top - cb.top, bottomGap = cb.bottom - tb.bottom;
+      return { cmdH: cb.height, cmdFont: parseFloat(s(cmd).font), leftGap, topGap, bottomGap,
+        intro: s(document.querySelector('#quest-dialog .dialog-intro .dialog-long')),
+        step: s(document.querySelector('#quest-dialog .step .dialog-long')) }; })()`);
+    await js(`document.getElementById('quest-done').click()`);
+    const same = (a, b) => a.font === b.font && a.lh === b.lh && a.color === b.color && a.family === b.family;
+    return [Math.abs(bm.linkH - q.cmdH) < 1.5 && q.cmdFont >= 14 && Math.abs(q.leftGap - q.topGap) < 1.5
+      && Math.abs(q.leftGap - q.bottomGap) < 1.5 && same(bm.intro, bm.step) && same(q.intro, q.step), { bm, q }];
+  });
+  await run('step numbers align with the full text block and notes flow inline', async () => {
+    const measure = id => `(() => {
+      const d = document.getElementById('${id}');
+      const steps = [...d.querySelectorAll('.step')].map(s => {
+        const n = s.querySelector('.n').getBoundingClientRect(), t = s.querySelector('.dialog-long').getBoundingClientRect();
+        return Math.abs((t.top + t.height / 2) - (n.top + n.height / 2));
+      });
+      const g = d.querySelector('.dialog-notes'), notes = [...g.querySelectorAll('.dialog-note')], hidden = notes.map(n => n.hidden);
+      notes.forEach(n => { n.hidden = false; });
+      const inline = notes.every(n => getComputedStyle(n).display === 'inline');
+      const spaced = notes.slice(1).every((n, i) => notes[i].nextSibling?.nodeType === 3 && notes[i].nextSibling.textContent === ' ');
+      const br = !!g.querySelector('br'), newline = /\\n/.test(g.textContent);
+      notes.forEach((n, i) => { n.hidden = hidden[i]; });
+      return { steps, inline, spaced, br, newline };
+    })()`;
+    await js(`document.getElementById('empty-bm').click()`);
+    const bm = await js(measure('bm-dialog'));
+    await js(`document.getElementById('bm-done').click()`);
+    await js(`document.getElementById('empty-quests').click()`);
+    const quests = await js(measure('quest-dialog'));
+    await js(`document.getElementById('quest-done').click()`);
+    const clean = r => r.inline && r.spaced && !r.br && !r.newline && r.steps.every(d => d < .75);
+    return [clean(bm) && clean(quests), { bm, quests }];
   });
   await run('drag chip styling lives in css, only transform stays inline', async () => {
     await js(`window.matchMedia = q => ({ matches: q.includes('pointer: fine'), media: q, addListener() {}, removeListener() {} })`);

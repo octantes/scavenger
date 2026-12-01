@@ -180,11 +180,24 @@
     from { background-position: 0 0; }
     to   { background-position: 300% 0; }
   }
+  .bm-shimmer-btn:where([data-quest-button]) .bm-word { animation-name: bm-shimmer-mirror; }
+  @keyframes bm-shimmer-mirror {
+    from { background-position: 100% 0; }
+    to   { background-position: -200% 0; }
+  }
   @keyframes bm-star-shimmer {
     0%, 100% { color: var(--cristal); }
     50%      { color: var(--lirio); }
   }
   .bm-shimmer-btn > svg { animation: bm-star-shimmer 10s ease-in-out infinite; }
+  .bm-shimmer-btn .bm-word, .btn .btn-word { transform: translateY(-1px); }
+  .quest-command {
+    margin: 0; padding: 12px 12px 12px 23px; border-radius: var(--corner-low); min-height: 61px; display: grid; align-items: center;
+    box-shadow: inset 0 0 0 1px var(--lirio-a40);
+    background: var(--background-sunk); color: var(--cristal);
+    font: .9rem/1.6 var(--font-mono); white-space: pre-wrap; word-break: break-word;
+    user-select: all;
+  }
   @keyframes bm-border-shimmer-cta {
     0%, 100% { box-shadow: inset 0 0 0 1px var(--cristal-a21); }
     50%      { box-shadow: inset 0 0 0 1px var(--lirio-a40); }
@@ -559,19 +572,24 @@
   .dialog-head .spacer { flex: 1; }
   .dialog-body { min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
   .dialog-short { display: none; }
-  .step { display: flex; gap: 12px; align-items: flex-start; font-size: .95rem; line-height: 1.5; }
+  .dialog-intro, .step { font-size: .95rem; line-height: 1.5; color: var(--text-base); }
+  .step { display: flex; gap: 12px; align-items: center; }
   .step .n { flex: none; width: 24px; height: 24px; border: 0; box-shadow: inset 0 0 0 1px var(--lirio); border-radius: 50%; color: var(--lirio); font: 700 .75rem var(--font-mono); display: grid; place-items: center; }
   .dialog-body .bookmarklet-link { align-self: center; width: 100%; }
   .dialog-foot { flex: none; padding: 14px 20px; box-shadow: inset 0 1px 0 var(--humo-a15); display: flex; gap: 8px; justify-content: flex-end; }
   dialog.confirm { max-width: min(400px, 92vw); }
   dialog.confirm #confirm-text { font-size: .95rem; line-height: 1.5; color: var(--text-base); }
   dialog.confirm .dialog-foot .btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
-  dialog.confirm .dialog-foot .btn svg, .dialog-head #bm-close svg, .dialog-foot #bm-done svg {
+  dialog.confirm .dialog-foot .btn svg, .dialog-head #bm-close svg, .dialog-foot #bm-done svg,
+  .dialog-head #quest-close svg, .dialog-foot #quest-done svg {
     width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
   }
-  .dialog-head #bm-close, .dialog-foot #bm-done { width: 36px; height: 36px; padding: 0; justify-content: center; }
-  .dialog-foot #bm-copy { min-width: 150px; justify-content: center; }
-  .dialog-note { font: .75rem/1.6 var(--font-mono); color: var(--text-dim); }
+  .dialog-head #bm-close, .dialog-foot #bm-done,
+  .dialog-head #quest-close, .dialog-foot #quest-done { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .dialog-foot #bm-copy, .dialog-foot #quest-copy, .dialog-foot #quest-download { min-width: 150px; justify-content: center; }
+  #quest-dialog .dialog-foot { flex-wrap: wrap; }
+  #quest-dialog .dialog-foot #quest-done { flex: none; }
+  .dialog-notes { color: var(--text-dim); font: .75rem/1.6 var(--font-mono); }
 
   #toast {
     position: fixed; inset: auto; z-index: 85; left: 50%; bottom: 24px; margin: 0;
@@ -589,14 +607,20 @@
   @media (max-width: 1024px) {
     .topbar-actions { gap: 8px; }
   }
+  @media (max-width: 1400px) {
+    .topbar-actions #board-bookmarklet { width: 36px; padding: .5rem; justify-content: center; }
+    .topbar-actions #board-bookmarklet .bm-word { display: none; }
+  }
   @media (max-width: 1150px) {
-    .topbar-actions #board-bookmarklet,
+    .topbar-actions #board-quests,
     .topbar-actions #board-download { width: 36px; padding: .5rem; justify-content: center; }
-    .topbar-actions #board-bookmarklet .bm-word,
+    .topbar-actions #board-quests .bm-word,
     .topbar-actions #board-download .btn-word { display: none; }
   }
   @media (max-width: 768px) {
     .board-title-display { font-size: .9rem; }
+    .topbar-actions #board-save { width: 36px; padding: .5rem; justify-content: center; }
+    .topbar-actions #board-save .btn-word { display: none; }
   }
   @media (max-width: 580px) {
     .topbar { gap: 8px; padding: 10px; }
@@ -618,7 +642,7 @@
     .dialog-body { padding: 14px 16px; gap: 10px; }
     .dialog-long { display: none; }
     .dialog-short { display: inline; }
-    .step { font-size: .9rem; line-height: 1.4; }
+    .dialog-intro, .step { font-size: .9rem; line-height: 1.4; }
   }
   @media (max-width: 760px) {
     .studio-body { flex-direction: column; }
@@ -656,18 +680,23 @@
     }
     #shelf-search, #shelf-sort { display: none; }
   }
-  @media (max-width: 280px) {
-    #studio-bookmarklet, #empty-bm {
-      width: 36px; padding: .5rem; justify-content: center;
-    }
-    #studio-bookmarklet .bm-word,
-    #empty-bm .bm-word { display: none; }
+  @media (max-width: 386px) {
+    #studio-quests, #empty-quests { width: 36px; padding: .5rem; justify-content: center; }
+    #studio-quests .bm-word, #empty-quests .bm-word { display: none; }
+  }
+  @media (max-width: 306px) {
+    #studio-bookmarklet, #empty-bm { width: 36px; padding: .5rem; justify-content: center; }
+    #studio-bookmarklet .bm-word, #empty-bm .bm-word { display: none; }
   }
 </style>
 </head>
 <body>
-<svg class="bm-sprite" aria-hidden="true"><symbol id="bm-star" viewBox="0 0 24 24"><path d="M12 3.2l2.72 5.51 6.08.89-4.4 4.29 1.04 6.06L12 17.22l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.89L12 3.2Z"/></symbol></svg>
+<svg class="bm-sprite" aria-hidden="true">
+  <symbol id="bm-star" viewBox="0 0 24 24"><path d="M12 3.2l2.72 5.51 6.08.89-4.4 4.29 1.04 6.06L12 17.22l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.89L12 3.2Z"/></symbol>
+  <symbol id="quest-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2-6 4 12 3-8 2 4h5"/></symbol>
+</svg>
 <template id="bm-button-template"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bm-star"/></svg><span class="bm-word">get bookmarklet!</span></template>
+<template id="quest-button-template"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#quest-pulse"/></svg><span class="bm-word">get quests</span></template>
 <div class="noise" aria-hidden="true"></div>
 <div class="screen">
 
@@ -752,6 +781,7 @@
     <a class="brand" href="#" title="back to the showcase"><span class="brand-mark">s<span class="br">&lt;</span>av<span class="br">&gt;</span></span></a>
     <div class="spacer"></div>
     <button class="btn lirio bm-shimmer-btn" id="studio-bookmarklet" draggable="true" aria-label="get bookmarklet" data-bm-button></button>
+    <button class="btn lirio bm-shimmer-btn" id="studio-quests" aria-label="get quests" data-quest-button></button>
   </div>
   <div class="studio-body">
     <aside class="rail">
@@ -789,7 +819,7 @@
       <div class="empty" id="shelf-empty" hidden>
         <strong id="empty-title">no boards here yet</strong>
         <span id="empty-text">create a board, then go grab something from the web</span>
-        <div><button class="btn success" id="empty-new">new board</button> <button class="btn lirio bm-shimmer-btn" id="empty-bm" draggable="true" aria-label="get bookmarklet" data-bm-button></button></div>
+        <div><button class="btn success" id="empty-new">new board</button> <button class="btn lirio bm-shimmer-btn" id="empty-bm" draggable="true" aria-label="get bookmarklet" data-bm-button></button> <button class="btn lirio bm-shimmer-btn" id="empty-quests" aria-label="get quests" data-quest-button></button></div>
       </div>
     </main>
   </div>
@@ -804,8 +834,9 @@
     </div>
     <div class="topbar-actions">
       <button class="btn lirio bm-shimmer-btn" id="board-bookmarklet" draggable="true" aria-label="get bookmarklet" data-bm-button></button>
+      <button class="btn lirio bm-shimmer-btn" id="board-quests" aria-label="get quests" data-quest-button></button>
       <button class="btn lirio" id="board-download" aria-haspopup="dialog" aria-label="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="btn-word">download</span></button>
-      <button class="btn success" id="board-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span id="board-save-label" class="btn-word">saved</span></button>
+      <button class="btn success" id="board-save" aria-label="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span id="board-save-label" class="btn-word">saved</span></button>
     </div>
   </div>
   <div class="board-frame-wrap"><iframe id="board-frame" title="board editor"></iframe></div>
@@ -819,18 +850,38 @@
     <button class="btn danger" id="bm-close" title="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
   </div>
   <div class="dialog-body">
+    <div class="dialog-intro"><span class="dialog-long">The kernel runs on any website to harvest rendered components, lift live data and run visual debugging tools.</span><span class="dialog-short">The kernel runs on any website.</span></div>
     <div class="step"><span class="n">1</span><span class="dialog-long">Drag this to your bookmarks bar. If your browser won't drag a bookmarklet, use <b>copy code</b> below and make a new bookmark manually.</span><span class="dialog-short">Drag this to your bookmarks bar, or copy the code.</span></div>
     <a class="node long bookmarklet-link lirio" id="bm-link" href="bookmarklet.js" title="drag to your bookmarks bar">
       <span class="bm-title">drag me to bookmarks</span>
     </a>
-    <div class="step"><span class="n">2</span><span class="dialog-long">Visit any page, click the bookmark, choose <b>harvest</b>, and snipe an element. The copy lands on your clipboard.</span><span class="dialog-short">On any page, harvest an element.</span></div>
+    <div class="step"><span class="n">2</span><span class="dialog-long">Visit any page, click the bookmark, choose <b>harvest</b>, and click an element. The copy lands on your clipboard.</span><span class="dialog-short">On any page, harvest an element.</span></div>
     <div class="step"><span class="n">3</span><span class="dialog-long">Come back to your board, click the canvas and press <b>Ctrl+V</b>. Now wire it up and save.</span><span class="dialog-short">Paste on the canvas with Ctrl+V, then wire and save.</span></div>
-    <div class="dialog-note dialog-long" id="bm-fallback" hidden>couldn't load <code>bookmarklet.js</code>. keep it next to this file and reload, or open it directly to copy the code.</div>
-    <div class="dialog-note dialog-long">a harvest runs nothing and keeps working offline. nodes, authored files and wiring verbs <em>are</em> programs — only use ones you trust.</div>
+    <div class="dialog-notes dialog-long"><span class="dialog-note" id="bm-fallback" hidden>keep <code>bookmarklet.js</code> next to this file and reload, or open it directly to copy the code.</span> <span class="dialog-note">a harvest runs nothing and keeps working offline. nodes, authored files and wiring verbs <em>are</em> programs - only use ones you trust.</span></div>
   </div>
   <div class="dialog-foot">
     <button class="btn lirio" id="bm-copy">copy code</button>
     <button class="btn success" id="bm-done" title="got it" aria-label="got it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9 17.5 20 6.5"/></svg></button>
+  </div>
+</dialog>
+
+<dialog class="studio-dialog" id="quest-dialog" aria-labelledby="quest-dialog-title">
+  <div class="dialog-head">
+    <h3 id="quest-dialog-title">quests</h3><div class="spacer"></div>
+    <button class="btn danger" id="quest-close" title="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+  <div class="dialog-body">
+    <div class="dialog-intro"><span class="dialog-long">Quests bridge live external state into the board, turning data from a page into channels you can use.</span><span class="dialog-short">Live external state for patchbay.</span></div>
+    <div class="step"><span class="n">1</span><span class="dialog-long">Download quests.mjs below, keep it beside this page, and run it with Node. The hosted command allows reads from this page's origin.</span><span class="dialog-short">Run the server with Node.</span></div>
+    <pre class="quest-command" id="quest-command">node quests.mjs --allow-origin '&lt;origin&gt;'</pre>
+    <div class="step"><span class="n">2</span><span class="dialog-long">On the site you want to read, click the bookmarklet, choose <b>quest selector</b>, and click the data. It copies a quest line to your clipboard.</span><span class="dialog-short">Use the bookmarklet's quest selector.</span></div>
+    <div class="step"><span class="n">3</span><span class="dialog-long">Back in your board, spawn a quest node and paste the copied line into it.</span><span class="dialog-short">Paste it into a quest node.</span></div>
+    <div class="dialog-notes dialog-long"><span class="dialog-note" id="quest-origin-note">The command uses this page's origin. If you host the board elsewhere, allow that exact origin. Sandboxed studio boards already connect from a null origin.</span> <span class="dialog-note">quests keeps its quests.json in the folder where you run it. Only run quests and node code you trust.</span></div>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn lirio" id="quest-copy">copy command</button>
+    <a class="btn lirio" id="quest-download" href="quests.mjs" download="quests.mjs">download quests</a>
+    <button class="btn success" id="quest-done" title="got it" aria-label="got it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9 17.5 20 6.5"/></svg></button>
   </div>
 </dialog>
 
@@ -968,7 +1019,7 @@
       dragBlockedFrames.push({ el: f, pointerEvents: f.style.pointerEvents });
       f.style.pointerEvents = 'none'; // keep dragover in this document so the chip follows over the frame
     });
-    if (el.closest('button.bm-shimmer-btn')) {
+    if (el.closest('button.bm-shimmer-btn[data-bm-button]')) {
       const href = document.getElementById('bm-link').href;
       e.dataTransfer.setData('text/uri-list', href);
       e.dataTransfer.setData('text/plain', href);
@@ -1067,13 +1118,14 @@
 <script id="scv-app">
 (() => {
   const $ = id => document.getElementById(id);
-  const bmButtonTemplate = $('bm-button-template');
+  const bmButtonTemplate = $('bm-button-template'), questButtonTemplate = $('quest-button-template');
   document.querySelectorAll('[data-bm-button]').forEach(b => {
     b.append(bmButtonTemplate.content.cloneNode(true));
     if (b.dataset.bmLabel) b.querySelector('.bm-word').textContent = b.dataset.bmLabel;
   });
+  document.querySelectorAll('[data-quest-button]').forEach(b => b.append(questButtonTemplate.content.cloneNode(true)));
   const showView = document.querySelector('.screen'), studioView = $('studio-view'), boardView = $('board-view');
-  const grid = $('board-grid'), dialog = $('bm-dialog'); let frame = $('board-frame');
+  const grid = $('board-grid'), dialog = $('bm-dialog'), questDialog = $('quest-dialog'); let frame = $('board-frame');
   const DB = 'scav-studio';
   let dbPromise = null, blankPromise = null, bmSource = '';
   let current = null, dirty = false, saving = false, frameReady = false, shelfTab = 'drafts', dragId = null;
@@ -1138,6 +1190,7 @@
     if (confirmDialog.open) closeConfirm(false);
     closeExportDialog();
     if (dialog.open) closeDialog(dialog);
+    if (questDialog.open) closeDialog(questDialog);
   }
   document.querySelectorAll('dialog.studio-dialog').forEach(d => d.addEventListener('close', () => {
     untrackDialog(d); syncDialogLayer();
@@ -1560,6 +1613,7 @@
     $('empty-trash').hidden = true;
     $('shelf-empty').hidden = true;
     $('studio-bookmarklet').hidden = true;
+    $('studio-quests').hidden = true;
     $('empty-title').textContent = tab === 'trash' ? 'trash is empty' : 'no boards here yet';
     $('empty-text').textContent = tab === 'trash' ? 'deleted boards can be restored from here'
       : 'create a board, then go grab something from the web';
@@ -1577,6 +1631,7 @@
     $('empty-trash').hidden = tab !== 'trash' || !all.some(r => r.deletedAt);
     $('shelf-empty').hidden = list.length > 0;
     $('studio-bookmarklet').hidden = list.length === 0;
+    $('studio-quests').hidden = list.length === 0;
 
     for (const rec of list) {
       const card = document.createElement('article');
@@ -1815,28 +1870,44 @@
     await applyRouteNow();
   }
 
+  const copyText = async (text, done, fail) => {
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.className = 'copy-buffer'; ta.value = text;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(done, 'success'); } catch { toast(fail, 'error'); }
+      ta.remove();
+    };
+    if (text && navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(text); toast(done, 'success'); return; } catch {}
+    }
+    fallback();
+  };
   function openDialog() { showDialog(dialog); }
+  function openQuestDialog() { showDialog(questDialog); }
   $('studio-bookmarklet').addEventListener('click', openDialog);
   $('board-bookmarklet').addEventListener('click', openDialog);
   $('empty-bm').addEventListener('click', openDialog);
+  $('studio-quests').addEventListener('click', openQuestDialog);
+  $('empty-quests').addEventListener('click', openQuestDialog);
+  $('board-quests').addEventListener('click', openQuestDialog);
   $('bm-close').addEventListener('click', () => closeDialog(dialog));
   $('bm-done').addEventListener('click', () => closeDialog(dialog));
   dialog.addEventListener('click', e => { if (e.target === dialog) closeDialog(dialog); });
-  $('bm-copy').addEventListener('click', caught(async () => {
-    const fallback = () => {
-      const ta = document.createElement('textarea'); ta.className = 'copy-buffer'; ta.value = bmSource;
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast('bookmarklet code copied', 'success'); } catch { toast('copy failed - drag the link instead', 'error'); }
-      ta.remove();
-    };
-    if (bmSource && navigator.clipboard?.writeText) {
-      try { await navigator.clipboard.writeText(bmSource); toast('bookmarklet code copied', 'success'); } catch { fallback(); }
-    } else fallback();
-  }));
+  $('bm-copy').addEventListener('click', caught(() => copyText(bmSource, 'bookmarklet code copied', 'copy failed - drag the link instead')));
   (window.scvBookmarkletText || Promise.resolve('')).then(src => {
     if (src.startsWith('javascript:')) { bmSource = src; $('bm-link').href = src; }
     else throw new Error('not a bookmarklet');
   }).catch(() => { $('bm-fallback').hidden = false; $('bm-link').setAttribute('href', 'bookmarklet.js'); });
+
+  const localFile = location.protocol === 'file:';
+  const questCommand = localFile ? 'node quests.mjs' : `node quests.mjs --allow-origin '${location.origin}'`;
+  $('quest-command').textContent = questCommand;
+  if (localFile) $('quest-origin-note').textContent = 'Opened from a file: the server already allows this connection.';
+  $('quest-close').addEventListener('click', () => closeDialog(questDialog));
+  $('quest-done').addEventListener('click', () => closeDialog(questDialog));
+  questDialog.addEventListener('click', e => { if (e.target === questDialog) closeDialog(questDialog); });
+  $('quest-copy').addEventListener('click', caught(() => copyText(questCommand, 'command copied', 'copy failed - select the command instead')));
+  $('quest-download').addEventListener('click', () => toast('quests.mjs downloaded', 'success'));
 
   const navigateToBoard = rec => { location.hash = '#board/' + encodeURIComponent(rec.id); };
   $('new-board').addEventListener('click', caught(async () => {

@@ -33,7 +33,12 @@ const cleanHtml = html => html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
   .replace(/<\/?(?:iframe|object|embed|form|link|meta|base)\b[^>]*>/gi, '')
   .replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, '')
-  .replace(/\s(?:src|href|srcdoc|action|formaction|xlink:href)\s*=\s*(['"])(?!#|data:image\/)[^'"]*\1/gi, '');
+  .replace(/\s(?:src|href|srcdoc|action|formaction|xlink:href)\s*=\s*(['"])(?!#|data:image\/)[^'"]*\1/gi, '')
+  .replace(/<(input|select|textarea)\b([^>]*)>/gi, (tag, name, attrs) => {
+    if (/\b(?:id|name)\s*=/i.test(attrs)) return tag;
+    const slash = /\/\s*$/.test(attrs) ? '/' : '';
+    return `<${name}${slash ? attrs.replace(/\/\s*$/, '') : attrs} name="scv-preview"${slash}>`;
+  }); // chrome asks form fields to be named
 const cleanCss = css => css.replace(/@import[^;]*;/gi, '').replace(/url\(\s*(['"]?)[^)]*\1\s*\)/gi, 'none');
 const tidy = s => s.replace(/\s+/g, ' ').trim();
 const titleOf = name => name.replace(/[-_]+/g, ' ').toLowerCase();

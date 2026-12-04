@@ -52,6 +52,15 @@ const js = async expr => {
   if (r.result?.exceptionDetails) return { threw: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text };
   return r.result?.result?.value;
 };
+const watchImport = () => js(`(() => {
+  if (window.__libWatch) removeEventListener('message', window.__libWatch);
+  window.__libBox = null;
+  window.__libWatch = e => { if (e.data?.scvShelf === 1 && e.data.type === 'imported') window.__libBox = e.data.box; };
+  addEventListener('message', window.__libWatch);
+  return true;
+})()`);
+const importBox = async () => ({ box: await js(`window.__libBox`), frame: await js(`(() => { const f = document.getElementById('board-frame'); return { w: f.clientWidth, h: f.clientHeight }; })()`) });
+const centeredIn = (box, frame, covered = 0) => !!box && Math.abs((box.x0 + box.x1) / 2 - (frame.w - covered) / 2) <= 2 && Math.abs((box.y0 + box.y1) / 2 - frame.h / 2) <= 2;
 const readBoard = () => js(`(async () => {
   const id = location.hash.split('/')[1];
   const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -288,26 +297,46 @@ try {
   });
   await run('library press creates a draft and inserts the selected component', async () => {
     await js(`location.hash = '#studio/library'`); await wait(700);
+    await watchImport();
     await js(`document.querySelector('.lib-card[data-group="components"]').click()`); await wait(1800);
-    const saved = await saveBoard();
-    const r = { hash: await js(`location.hash.startsWith('#board/')`), items: saved.items, toast: saved.toast };
-    return [r.hash && r.items === 1, r];
+    const saved = await saveBoard(), at = await importBox();
+    const r = { hash: await js(`location.hash.startsWith('#board/')`), items: saved.items, toast: saved.toast, ...at };
+    return [r.hash && r.items === 1 && centeredIn(at.box, at.frame), r];
   });
   await run('library drawer inserts into current board', async () => {
     await js(`document.getElementById('board-library').click()`); await wait(600);
     const before = (await readBoard()).items;
+    await watchImport();
     await js(`document.querySelectorAll('#drawer-grid .lib-card[data-group="components"]')[1].click()`);
     await wait(1800);
-    const saved = await saveBoard();
-    const r = { before, after: saved.items, drawer: await js(`document.getElementById('library-drawer').hidden`) };
-    return [r.before === 1 && r.after === 2 && r.drawer === false, r];
+    const saved = await saveBoard(), at = await importBox();
+    const drawer = await js(`document.getElementById('library-drawer').hidden`);
+    const drawerW = await js(`document.getElementById('library-drawer').getBoundingClientRect().width`);
+    const r = { before, after: saved.items, drawer, drawerW, ...at };
+    return [r.before === 1 && r.after === 2 && r.drawer === false && centeredIn(at.box, at.frame, drawerW), r];
+  });
+  await run('library drawer keeps one inset on every edge', async () => {
+    await js(`if (document.getElementById('library-drawer').hidden) document.getElementById('board-library').click()`); await wait(600);
+    const r = await js(`(() => {
+      const d = document.getElementById('library-drawer'), g = document.getElementById('drawer-grid');
+      g.scrollTop = g.scrollHeight;
+      const dr = d.getBoundingClientRect(), rects = [...g.querySelectorAll('.lib-card')].map(c => c.getBoundingClientRect());
+      return {
+        bottom: dr.bottom - Math.max(...rects.map(x => x.bottom)),
+        left: Math.min(...rects.map(x => x.left)) - dr.left,
+        pad: parseFloat(getComputedStyle(g).paddingBottom)
+      };
+    })()`);
+    await js(`document.getElementById('drawer-close').click()`); await wait(300);
+    return [Math.abs(r.bottom - r.pad) <= 1 && Math.abs(r.left - r.pad) <= 1, r];
   });
   await run('library press creates a draft and inserts the selected node', async () => {
     await navAway('#studio/library');
+    await watchImport();
     await js(`document.querySelector('#board-grid .lib-card[data-group="nodes"]').click()`); await wait(1800);
-    const saved = await saveBoard();
-    const r = { hash: await js(`location.hash.startsWith('#board/')`), nodes: saved.nodes, toast: saved.toast };
-    return [r.hash && r.nodes === 1, r];
+    const saved = await saveBoard(), at = await importBox();
+    const r = { hash: await js(`location.hash.startsWith('#board/')`), nodes: saved.nodes, toast: saved.toast, ...at };
+    return [r.hash && r.nodes === 1 && centeredIn(at.box, at.frame), r];
   });
   await run('custom library file can be added, versioned, renamed, deleted, and exported', async () => {
     await navAway('#studio/library');

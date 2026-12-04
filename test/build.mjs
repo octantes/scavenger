@@ -94,6 +94,10 @@ const previewHtml = name => cat.find(e => e.name === name)?.preview.html || '';
 ok(previewHtml('launchpad').includes('class="pad"') && previewHtml('store-components').includes('class="thumb"') && previewHtml('chart-line').includes('s-line') && previewHtml('script-code').includes('hl-kw'), 'preview fixtures show populated component states');
 ok(previewHtml('store-images').includes('linearGradient') && !previewHtml('store-images').includes('<circle'), 'store images preview keeps its gradient without circle overlays');
 ok(cat.every(e => e.file && typeof e.pick === 'number' && /^[0-9a-f]{8}$/.test(e.hash)), 'catalog entries point at source definitions');
+const previewFields = cat.flatMap(e => (e.preview.html || '').match(/<(?:input|select|textarea)\b[^>]*>/gi) || []);
+ok(previewFields.every(tag => /\b(?:id|name)\s*=/i.test(tag)), 'preview form fields are named (no autofill warning)');
+const lazyImgs = readFileSync(join(root, 'index.html'), 'utf8').match(/<img\b[^>]*\bloading\s*=\s*["']lazy["'][^>]*>/gi) || [];
+ok(lazyImgs.length > 0 && lazyImgs.every(tag => /\bwidth\s*=/i.test(tag) && /\bheight\s*=/i.test(tag)), 'lazy images declare intrinsic dimensions');
 
 const { pageWsUrl, cleanup } = await launchChrome();
 const { ws, send, waitEvent } = await connect(pageWsUrl);

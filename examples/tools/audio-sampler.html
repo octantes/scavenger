@@ -80,8 +80,8 @@
           <button type="button" class="sp-btn sp-wbtn" data-sp="warp-beats">beats</button>
         </div>
         <div class="sp-leftcol">
-          <input type="number" class="sp-num" data-sp="bpm" placeholder="bpm" min="20" max="300">
-          <input type="number" class="sp-num" data-sp="root" placeholder="root" min="0" max="127" value="60">
+          <input type="number" name="bpm" class="sp-num" data-sp="bpm" placeholder="bpm" min="20" max="300">
+          <input type="number" name="root" class="sp-num" data-sp="root" placeholder="root" min="0" max="127" value="60">
         </div>
         <div class="sp-leftcol">
           <div class="sp-kbtxt" data-sp="kbtn">kb</div>
@@ -108,8 +108,8 @@
     </div>
   </div>
 
-  <input type="file" accept="audio/*" class="sp-file-in" data-sp="file">
-  <textarea data-scv-slot="state" hidden></textarea>
+  <input type="file" name="file" accept="audio/*" class="sp-file-in" data-sp="file">
+  <textarea name="state" data-scv-slot="state" hidden></textarea>
 </div>
 
 <script>

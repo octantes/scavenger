@@ -31,10 +31,10 @@
     <button type="button" class="ga-nav" data-ga="next">▶</button>
   </div>
   <div class="ga-add">
-    <input type="text" class="ga-input" data-ga="paste" placeholder="paste an image here" spellcheck="false">
-    <label class="ga-file" title="add image">+<input type="file" accept="image/*" data-ga="file"></label>
+    <input type="text" name="paste" class="ga-input" data-ga="paste" placeholder="paste an image here" spellcheck="false">
+    <label class="ga-file" title="add image">+<input type="file" name="image" accept="image/*" data-ga="file"></label>
   </div>
-  <textarea data-scv-slot="images" hidden></textarea>
+  <textarea name="images" data-scv-slot="images" hidden></textarea>
 </div>
 
 <script>
@@ -73,8 +73,8 @@ show();
     <button type="button" class="ga-nav" data-ga="next">▶</button>
   </div>
   <div class="ga-add">
-    <input type="text" class="ga-input" data-ga="paste" placeholder="paste an image here" spellcheck="false">
-    <label class="ga-file" title="add image">+<input type="file" accept="image/*" data-ga="file"></label>
+    <input type="text" name="paste" class="ga-input" data-ga="paste" placeholder="paste an image here" spellcheck="false">
+    <label class="ga-file" title="add image">+<input type="file" name="image" accept="image/*" data-ga="file"></label>
   </div>
 </div>
 </template>

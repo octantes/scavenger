@@ -79,14 +79,14 @@
     position: fixed; inset: 0; pointer-events: none; z-index: 1;
     background: radial-gradient(140% 140% at 50% 50%, transparent 55%, rgba(0,0,0,0.4) 100%);
   }
-  .noise, dialog.studio-dialog::after {
+  .noise, dialog.studio-dialog::after, .library-drawer::after {
     pointer-events: none;
     background-image: url('assets/noise.webp');
     opacity: .065;
     image-rendering: pixelated;
   }
   .noise { position: absolute; inset: 0; min-height: 100vh; z-index: 50; }
-  dialog.studio-dialog::after {
+  dialog.studio-dialog::after, .library-drawer::after { /* dialogs and the drawer, never the board frame */
     content: '';
     position: absolute; inset: 0; z-index: 1;
     border-radius: inherit;
@@ -564,17 +564,19 @@
   .lib-node-dot svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
   .lib-node-caret { position: absolute; right: -14px; top: 50%; margin-top: -4px; width: 8px; height: 8px; fill: none; stroke: var(--text-base); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .5; }
   .library-drawer {
+    --drawer-pad: 12px;
     position: absolute; inset: 0 0 0 auto; z-index: 61;
-    width: min(420px, 46vw); display: flex; flex-direction: column; min-height: 0;
-    background: var(--background-raised); box-shadow: inset 1px 0 0 var(--lirio-a40), -14px 0 40px rgba(0,0,0,.5);
+    width: min(630px, 69vw); display: flex; flex-direction: column; min-height: 0;
+    background: var(--background-raised); border-left: 1px solid var(--humo-a15);
   }
-  .drawer-head { flex: none; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; box-shadow: inset 0 -1px 0 var(--humo-a15); }
+  .drawer-head { flex: none; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px var(--drawer-pad); box-shadow: inset 0 -1px 0 var(--humo-a15); }
   .drawer-head h3 { margin: 0; font-family: var(--font-grotesk); font-size: 1.1rem; color: var(--cristal); }
   .drawer-head .spacer { flex: 1; }
   .drawer-head .btn { padding: .4rem .7rem; }
   .drawer-head #drawer-close { width: 32px; height: 32px; padding: 0; justify-content: center; }
-  .drawer-note { flex: none; margin: 10px 12px 0; }
-  .drawer-grid { --library-col: 170px; --library-gap: 10px; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--library-gap); align-content: start; padding: 12px; }
+  .drawer-head #drawer-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .drawer-note { flex: none; margin: 10px var(--drawer-pad) 0; }
+  .drawer-grid { --library-col: 170px; --library-gap: 10px; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--library-gap); align-content: start; padding: var(--drawer-pad); }
   .library-drop-overlay { position: absolute; inset: 0; z-index: 62; pointer-events: none; }
   .library-drop-overlay.active { pointer-events: auto; }
   @media (max-width: 1250px) {
@@ -768,7 +770,7 @@
     <div class="gallery" id="gallery">
 
       <a class="node expanded active" data-i="0" href="https://github.com/octantes/scavenger/blob/main/docs/tutorial.md">
-        <div class="card-cover"><img src="assets/loop.gif" data-gif="assets/loop.gif" data-poster="assets/loop-poster.png" loading="lazy" alt="scavenger main loop"></div>
+        <div class="card-cover"><img src="assets/loop.gif" data-gif="assets/loop.gif" data-poster="assets/loop-poster.png" width="720" height="405" loading="lazy" alt="scavenger main loop"></div>
         <div class="node-info">
           <h3 class="node-title">quick start</h3>
           <div class="node-desc">five minutes gets you started - launch patchbay, harvest a component, wire it in</div>
@@ -776,7 +778,7 @@
       </a>
 
       <a class="node tool" data-i="1" href="patchbay.html">
-        <div class="card-cover"><img src="assets/wiring-poster.png" data-gif="assets/wiring.gif" data-poster="assets/wiring-poster.png" loading="lazy" alt="wiring nodes in patchbay"></div>
+        <div class="card-cover"><img src="assets/wiring-poster.png" data-gif="assets/wiring.gif" data-poster="assets/wiring-poster.png" width="720" height="405" loading="lazy" alt="wiring nodes in patchbay"></div>
         <div class="node-info">
           <h3 class="node-title">patchbay</h3>
           <div class="node-desc">the runtime - place components, wire them, export as a single html file</div>
@@ -784,7 +786,7 @@
       </a>
 
       <a class="node" data-i="3" href="https://github.com/octantes/scavenger/blob/main/docs/kernel.md">
-        <div class="card-cover"><img src="assets/harvest-poster.png" data-gif="assets/harvest.gif" data-poster="assets/harvest-poster.png" loading="lazy" alt="harvesting with the kernel bookmarklet"></div>
+        <div class="card-cover"><img src="assets/harvest-poster.png" data-gif="assets/harvest.gif" data-poster="assets/harvest-poster.png" width="720" height="405" loading="lazy" alt="harvesting with the kernel bookmarklet"></div>
         <div class="node-info">
           <h3 class="node-title">kernel</h3>
           <div class="node-desc">the bookmarklet script - run it on any site to harvest components and lift live data</div>
@@ -792,7 +794,7 @@
       </a>
 
       <a class="node" data-i="4" href="https://github.com/octantes/scavenger/blob/main/docs/quests.md">
-        <div class="card-cover"><img src="assets/quests-poster.png" data-gif="assets/quests.gif" data-poster="assets/quests-poster.png" loading="lazy" alt="live quest data flowing into patchbay"></div>
+        <div class="card-cover"><img src="assets/quests-poster.png" data-gif="assets/quests.gif" data-poster="assets/quests-poster.png" width="720" height="405" loading="lazy" alt="live quest data flowing into patchbay"></div>
         <div class="node-info">
           <h3 class="node-title">quests</h3>
           <div class="node-desc">bridge to live external state - turns css selectors into wireable channels</div>
@@ -800,7 +802,7 @@
       </a>
 
       <a class="node" data-i="5" href="https://github.com/octantes/scavenger/tree/main/examples">
-        <div class="card-cover"><img src="assets/component-poster.png" data-gif="assets/component.gif" data-poster="assets/component-poster.png" loading="lazy" alt="a harvested quest component live-updating"></div>
+        <div class="card-cover"><img src="assets/component-poster.png" data-gif="assets/component.gif" data-poster="assets/component-poster.png" width="720" height="405" loading="lazy" alt="a harvested quest component live-updating"></div>
         <div class="node-info">
           <h3 class="node-title">examples</h3>
           <div class="node-desc">a growing library of ready-made components, nodes and tools to drop straight in</div>
@@ -808,7 +810,7 @@
       </a>
 
       <a class="node" data-i="2" href="https://github.com/octantes/scavenger/blob/main/docs/authoring.md">
-        <div class="card-cover"><img src="assets/wiring-poster.png" data-gif="assets/wiring.gif" data-poster="assets/wiring-poster.png" loading="lazy" alt="authoring a node and a component in one file"></div>
+        <div class="card-cover"><img src="assets/wiring-poster.png" data-gif="assets/wiring.gif" data-poster="assets/wiring-poster.png" width="720" height="405" loading="lazy" alt="authoring a node and a component in one file"></div>
         <div class="node-info">
           <h3 class="node-title">authoring</h3>
           <div class="node-desc">write your own nodes and components as plain html files, then drop them on the patchbay</div>
@@ -1519,7 +1521,24 @@
         if (typeof e.data.x === 'number' && typeof e.data.y === 'number' && typeof pb.toCanvas === 'function')
           opts.at = pb.toCanvas(e.data.x, e.data.y);
         var out = pb.import(String(e.data.text || ''), opts) || [];
-        send({ type: 'imported', token: e.data.token, count: out.length });
+        var box = null;
+        if (out.length) {
+          var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          out.forEach(function (u) {
+            var x = parseFloat(u.style.left) || 0, y = parseFloat(u.style.top) || 0;
+            x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + u.offsetWidth); y1 = Math.max(y1, y + u.offsetHeight);
+          });
+          box = { x0: x0, y0: y0, x1: x1, y1: y1 };
+          if (e.data.center && opts.at) { // patchbay anchors on style position; centre the whole imported box instead
+            var dx = opts.at.x - (x0 + x1) / 2, dy = opts.at.y - (y0 + y1) / 2;
+            out.forEach(function (u) {
+              u.style.left = Math.round((parseFloat(u.style.left) || 0) + dx) + 'px';
+              u.style.top = Math.round((parseFloat(u.style.top) || 0) + dy) + 'px';
+            });
+            box = { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy };
+          }
+        }
+        send({ type: 'imported', token: e.data.token, count: out.length, box: box });
       } catch (err) {
         send({ type: 'import-error', token: e.data.token, message: String(err && err.message || err) });
       }
@@ -1681,7 +1700,7 @@
   const startRename = (card, rec) => {
     const label = card.querySelector('.board-title');
     const input = document.createElement('input');
-    input.type = 'text'; input.className = 'field board-title-edit';
+    input.type = 'text'; input.name = 'title'; input.className = 'field board-title-edit';
     input.value = rec.title; input.maxLength = 80;
     input.setAttribute('aria-label', 'board title');
     label.replaceWith(input); input.focus(); input.select();
@@ -1732,6 +1751,7 @@
         else if ((key === 'src' || key === 'href') && !/^\s*(#|data:image\/)/i.test(a.value)) n.removeAttribute(a.name);
       }
     });
+    wrap.querySelectorAll('input, select, textarea').forEach(n => { if (!n.id && !n.name) n.name = 'scv-preview'; }); // chrome asks fields to be named
     return wrap.innerHTML;
   };
   const previewOfDef = (el, group, name) => {
@@ -1781,26 +1801,32 @@
     if (!el) throw new Error('example definition is missing');
     return defSource(el, entry.name);
   };
-  function sendImport(text, recId, point, title) {
-    if (!current || current.id !== recId || !frameReady) { pendingImport = { text, recId, point, title }; return; }
-    const token = uid();
+  function boardPoint(point) { // iframe coords - the board bridge converts them to canvas space
+    const r = frame.getBoundingClientRect();
+    const covered = libraryDrawer.hidden ? 0 : libraryDrawer.getBoundingClientRect().width; // leave the drawer's strip out of the visible centre
+    return { x: point ? point.x - r.left : (r.width - covered) / 2, y: point ? point.y - r.top : r.height / 2 };
+  }
+  function sendImport(text, recId, point, title, center) {
+    if (!current || current.id !== recId || !frameReady) { pendingImport = { text, recId, point, title, center }; return; }
+    const token = uid(), at = boardPoint(point);
     importWaiters.set(token, { recId, title });
-    frame.contentWindow.postMessage({ scvShelf: 'bridge', type: 'import', token, frameToken, text, x: point?.x, y: point?.y }, '*');
+    frame.contentWindow.postMessage({ scvShelf: 'bridge', type: 'import', token, frameToken, text, x: at.x, y: at.y, center: !!center }, '*');
   }
   function flushPendingImport() {
     const p = pendingImport;
     if (!p) return;
     pendingImport = null;
-    sendImport(p.text, p.recId, p.point, p.title);
+    sendImport(p.text, p.recId, p.point, p.title, p.center);
   }
   async function insertLibraryEntry(entry, point) {
     let text;
     try { text = await sourceForEntry(entry); }
     catch (err) { toast(err.message || String(err), 'error'); return; }
-    if (current && !boardView.hidden) sendImport(text, current.id, point, entry.title);
+    const center = !point; // press inserts in the middle; drag inserts where it was released
+    if (current && !boardView.hidden) sendImport(text, current.id, point, entry.title, center);
     else {
       const rec = await newRecord('draft', new Blob([await blankHtml()], { type: 'text/html' }), 'untitled board');
-      pendingImport = { text, recId: rec.id, point, title: entry.title };
+      pendingImport = { text, recId: rec.id, point, title: entry.title, center };
       navigateToBoard(rec);
     }
   }
@@ -1826,7 +1852,7 @@
   function renameLibrary(entry, card) {
     const label = card.querySelector('.board-title');
     const input = document.createElement('input');
-    input.type = 'text'; input.className = 'field board-title-edit';
+    input.type = 'text'; input.name = 'title'; input.className = 'field board-title-edit';
     input.value = entry.title; input.maxLength = 80;
     input.setAttribute('aria-label', 'library item title');
     label.replaceWith(input); input.focus(); input.select();

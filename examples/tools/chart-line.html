@@ -43,3 +43,13 @@ host.addEventListener('scv-receive', e => {
 }, { signal });
 </script>
 </template>
+
+<template data-scv-preview="chart-line">
+<div class="sp">
+  <div class="sp-head"><span class="sp-lab" data-scv-slot="label">sparkline</span><span class="sp-last" data-scv-slot="last">64.8</span></div>
+  <svg viewBox="0 0 280 90" preserveAspectRatio="none">
+    <path class="s-area" d="M0 90 L0 70 L20 62 L40 66 L60 48 L80 52 L100 36 L120 41 L140 28 L160 33 L180 22 L200 30 L220 18 L240 24 L260 12 L280 16 L280 90 Z"></path>
+    <polyline class="s-line" points="0,70 20,62 40,66 60,48 80,52 100,36 120,41 140,28 160,33 180,22 200,30 220,18 240,24 260,12 280,16"></polyline>
+  </svg>
+</div>
+</template>

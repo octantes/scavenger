@@ -2,7 +2,7 @@
 
 import { launchChrome, connect } from './_cdp.mjs';
 import { createServer } from 'http';
-import { readFileSync, mkdtempSync, readdirSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { dirname, join, extname } from 'path';
@@ -19,12 +19,15 @@ const FILES = {
   '/quests.mjs': 'quests.mjs',
 };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp' };
-let bmFetches = 0, questFetches = 0;
+let bmFetches = 0, questFetches = 0, exampleFetches = 0, serveCatalog = true;
 const srv = createServer((req, res) => {
-  const name = FILES[req.url.split('?')[0]];
-  if (!name) { res.statusCode = 404; return res.end(); }
+  const path = req.url.split('?')[0];
+  let name = FILES[path];
+  if (!name && path.startsWith('/examples/') && !path.includes('..')) name = path.slice(1);
+  if (!name || (name.endsWith('catalog.js') && !serveCatalog)) { res.statusCode = 404; return res.end(); }
   if (name === 'bookmarklet.js') bmFetches++;
   if (name === 'quests.mjs') questFetches++;
+  if (name.startsWith('examples/') && name.endsWith('.html')) exampleFetches++;
   try {
     res.setHeader('content-type', MIME[extname(name)] || 'application/octet-stream');
     res.end(readFileSync(join(root, name)));
@@ -49,6 +52,21 @@ const js = async expr => {
   if (r.result?.exceptionDetails) return { threw: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text };
   return r.result?.result?.value;
 };
+const readBoard = () => js(`(async () => {
+  const id = location.hash.split('/')[1];
+  const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const rec = await new Promise((res, rej) => { const g = db.transaction('boards', 'readonly').objectStore('boards').get(id); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); });
+  db.close();
+  const text = rec ? await rec.blob.text() : '';
+  return { id, toast: document.getElementById('toast').textContent, items: (text.match(/<scv-item[\\s>]/g) || []).length, nodes: (text.match(/<scv-logic[\\s>]/g) || []).length, text };
+})()`);
+const saveBoard = async () => { await js(`document.getElementById('board-save').click()`); await wait(1400); return readBoard(); };
+const navAway = async hash => { // a saved board can still trail a dirty message, so dismiss the leave prompt
+  await js(`location.hash = ${JSON.stringify(hash)}`);
+  await wait(700);
+  await js(`(() => { const d = document.getElementById('confirm-dialog'); if (d && d.open) document.getElementById('confirm-cancel').click(); })()`);
+  await wait(600);
+};
 const run = async (name, fn) => {
   try {
     const r = await fn();
@@ -64,8 +82,8 @@ const reload = async (hash = '#studio/drafts') => {
   await wait(900);
 };
 const clear = () => js(`(async () => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 1); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  await new Promise((res, rej) => { const tx = db.transaction('boards', 'readwrite'); tx.objectStore('boards').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  await new Promise((res, rej) => { const tx = db.transaction(['boards', 'library'], 'readwrite'); tx.objectStore('boards').clear(); tx.objectStore('library').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
   db.close(); return true;
 })()`);
 const reset = async (hash = '#studio/drafts') => { await fresh(hash); await clear(); await reload(hash); };
@@ -214,6 +232,178 @@ try {
       return { toast: document.getElementById('toast').textContent, titles: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent) };
     })()`);
     return [r.toast === 'restored 1 boards' && r.titles.includes('From Backup'), r];
+  });
+
+  await reset();
+  const authoredComp = (name, label) => `<template data-scv-comp="${name}"><style>.x{color:red}</style><div class="x">${label || name}</div><script>void 0;<\\/script></template>`;
+  await run('library shelf shows built-ins with trust note and drop variant', async () => {
+    await js(`location.hash = '#studio/library'`); await wait(900);
+    const r = await js(`(() => {
+      const cards = [...document.querySelectorAll('.lib-card')];
+      const note = document.getElementById('library-note').textContent;
+      const groups = [...document.querySelectorAll('.library-section')].map(e => e.textContent);
+      const css = getComputedStyle(document.querySelector('.lib-card .board-thumb'), '::after').content;
+      const node = document.querySelector('.lib-card[data-group="nodes"] .lib-node');
+      const glyph = node && node.querySelector('.lib-node-glyph');
+      const comp = document.querySelector('.lib-card[data-group="components"] .lib-stage');
+      const scale = comp && parseFloat(comp.style.transform.slice(6));
+      const scales = [...document.querySelectorAll('#board-grid .lib-stage')].map(s => parseFloat(s.style.transform.slice(6))).filter(Number.isFinite);
+      const byTitle = name => cards.find(c => c.querySelector('.board-title').textContent === name);
+      const audioCard = byTitle('audio sampler'), clockCard = byTitle('clock');
+      const stageOf = name => byTitle(name)?.querySelector('.lib-stage');
+      const wide = document.querySelector('#board-grid .lib-card.lib-wide .lib-stage');
+      const previews = {
+        pads: stageOf('launchpad')?.shadowRoot.querySelectorAll('.pad').length,
+        thumbs: stageOf('store components')?.shadowRoot.querySelectorAll('.thumb').length,
+        line: !!stageOf('chart line')?.shadowRoot.querySelector('.s-line'),
+        candle: !!stageOf('chart candle')?.shadowRoot.querySelector('rect.up'),
+        code: !!stageOf('script code')?.shadowRoot.querySelector('.hl-kw'),
+        audio: stageOf('store audio')?.shadowRoot.querySelector('[data-au="fill"]')?.style.width,
+      };
+      const audioWide = !!audioCard?.classList.contains('lib-wide') && audioCard.getBoundingClientRect().width > clockCard.getBoundingClientRect().width * 1.5;
+      const nodeGrid = document.querySelector('#board-grid .library-group-nodes');
+      const compGrid = document.querySelector('#board-grid .library-group-components');
+      const split = {
+        grids: document.querySelectorAll('#board-grid .library-group').length,
+        compNodes: compGrid?.querySelectorAll('.lib-card[data-group="nodes"]').length,
+        nodeComps: nodeGrid?.querySelectorAll('.lib-card[data-group="components"]').length,
+        nodeFlow: nodeGrid && getComputedStyle(nodeGrid).gridAutoFlow,
+        nodeWide: nodeGrid?.querySelectorAll('.lib-card.lib-wide').length,
+        nodeSpans: [...(nodeGrid?.querySelectorAll('.lib-card') || [])].map(c => getComputedStyle(c).gridColumn),
+      };
+      const titles = cards.map(c => c.querySelector('.board-title').textContent);
+      return { count: cards.length, groups, titles, noteHasTrust: note.includes('inert until used'), noteHasLocal: note.includes('cannot be read from file:'), drop: css, previews, audioWide, split,
+        readOnly: cards.every(c => !c.querySelector('.board-actions') && (c.getAttribute('aria-label') || '').startsWith('drop ')),
+        lower: titles.every(t => t === t.toLowerCase()) && !titles.includes('hello') && !titles.includes('twice'),
+        nodeLook: !!node && !!node.querySelector('.lib-node-dot') && !!node.querySelector('.lib-node-caret') && !document.querySelector('.lib-node-face') && !!glyph && /^translateY\\(/.test(glyph.style.transform) && (() => {
+          const d = node.querySelector('.lib-node-dot').getBoundingClientRect(), p = node.closest('.lib-node-preview').getBoundingClientRect();
+          return Math.abs((d.left + d.width / 2) - (p.left + p.width / 2)) < .5 && Math.abs((d.top + d.height / 2) - (p.top + p.height / 2)) < .5;
+        })(),
+        compFit: !!comp && scale > 0 && parseFloat(comp.style.left) >= 0 && parseFloat(comp.style.top) >= 0,
+        scaled: scales.length === 22 && Math.max(...scales) <= 1.21 && !!wide,
+        compDims: comp && { transform: comp.style.transform, left: comp.style.left, top: comp.style.top, offset: [comp.offsetWidth, comp.offsetHeight], box: [comp.parentElement.clientWidth, comp.parentElement.clientHeight], scales } };
+    })()`);
+    return [r.count === 26 && r.groups.join() === 'components,nodes' && r.noteHasTrust && !r.noteHasLocal && /drop/.test(r.drop) && r.readOnly && r.lower && r.nodeLook && r.compFit && r.scaled && r.audioWide && r.previews.pads === 16 && r.previews.thumbs === 6 && r.previews.line && r.previews.candle && r.previews.code && r.previews.audio === '38%'
+      && r.split.grids === 2 && r.split.compNodes === 0 && r.split.nodeComps === 0 && /row/.test(r.split.nodeFlow) && r.split.nodeWide === 0 && r.split.nodeSpans.every(s => s === 'auto'), r];
+  });
+  await run('library press creates a draft and inserts the selected component', async () => {
+    await js(`location.hash = '#studio/library'`); await wait(700);
+    await js(`document.querySelector('.lib-card[data-group="components"]').click()`); await wait(1800);
+    const saved = await saveBoard();
+    const r = { hash: await js(`location.hash.startsWith('#board/')`), items: saved.items, toast: saved.toast };
+    return [r.hash && r.items === 1, r];
+  });
+  await run('library drawer inserts into current board', async () => {
+    await js(`document.getElementById('board-library').click()`); await wait(600);
+    const before = (await readBoard()).items;
+    await js(`document.querySelectorAll('#drawer-grid .lib-card[data-group="components"]')[1].click()`);
+    await wait(1800);
+    const saved = await saveBoard();
+    const r = { before, after: saved.items, drawer: await js(`document.getElementById('library-drawer').hidden`) };
+    return [r.before === 1 && r.after === 2 && r.drawer === false, r];
+  });
+  await run('library press creates a draft and inserts the selected node', async () => {
+    await navAway('#studio/library');
+    await js(`document.querySelector('#board-grid .lib-card[data-group="nodes"]').click()`); await wait(1800);
+    const saved = await saveBoard();
+    const r = { hash: await js(`location.hash.startsWith('#board/')`), nodes: saved.nodes, toast: saved.toast };
+    return [r.hash && r.nodes === 1, r];
+  });
+  await run('custom library file can be added, versioned, renamed, deleted, and exported', async () => {
+    await navAway('#studio/library');
+    const r = await js(`(async () => {
+      const add = async (text, name) => {
+        const dt = new DataTransfer(); dt.items.add(new File([text], name, { type: 'text/html' }));
+        const input = document.getElementById('library-file'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise(r => setTimeout(r, 900));
+        return { toast: document.getElementById('toast').textContent, titles: [...document.querySelectorAll('#board-grid .lib-card .board-title')].map(e => e.textContent) };
+      };
+      const first = await add(${JSON.stringify(authoredComp('my-widget', 'hi'))}, 'my-widget.html');
+      const repeated = await add(${JSON.stringify(authoredComp('my-widget', 'hi'))}, 'my-widget.html');
+      const changed = await add(${JSON.stringify(authoredComp('my-widget', 'changed'))}, 'my-widget.html');
+      const builtin = await add(await (await fetch('/examples/components/clock.html')).text(), 'clock.html');
+      const card = [...document.querySelectorAll('#board-grid .lib-card')].find(c => c.querySelector('.board-title').textContent === 'my-widget');
+      card.querySelector('[data-action=rename]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const inp = card.querySelector('.board-title-edit'); inp.value = 'renamed widget'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise(r => setTimeout(r, 600));
+      let captured = null;
+      const realCreate = URL.createObjectURL.bind(URL), realClick = HTMLAnchorElement.prototype.click;
+      URL.createObjectURL = blob => { captured = blob; return realCreate(blob); };
+      HTMLAnchorElement.prototype.click = function () {};
+      document.getElementById('backup-all').click();
+      for (let i = 0; i < 25 && !captured; i++) await new Promise(r => setTimeout(r, 100));
+      URL.createObjectURL = realCreate; HTMLAnchorElement.prototype.click = realClick;
+      const backup = captured ? JSON.parse(await captured.text()) : null;
+      const lib = backup?.library || [];
+      const renamedCard = [...document.querySelectorAll('#board-grid .lib-card')].find(c => c.querySelector('.board-title').textContent === 'renamed widget');
+      renamedCard.querySelector('[data-action=trash]').click();
+      await new Promise(r => setTimeout(r, 400));
+      document.getElementById('confirm-ok').click();
+      await new Promise(r => setTimeout(r, 1000));
+      const gone = ![...document.querySelectorAll('#board-grid .lib-card .board-title')].some(e => e.textContent === 'renamed widget');
+      return {
+        added: first.titles.includes('my-widget'), repeated: repeated.toast === 'already in library' && repeated.titles.filter(t => t === 'my-widget').length === 1,
+        versioned: changed.titles.includes('my-widget v2'),
+        builtinDedup: builtin.toast === 'already in library' && builtin.titles.filter(t => t === 'clock').length === 1 && !builtin.titles.includes('clock v2'),
+        renamed: [...document.querySelectorAll('#board-grid .lib-card .board-title')].some(e => e.textContent === 'renamed widget') || gone,
+        gone, hasLib: lib.some(e => e.title === 'renamed widget') && lib.some(e => e.title === 'my-widget v2') && lib.every(e => typeof e.source === 'string'),
+        backupHasBoards: Array.isArray(backup?.boards)
+      };
+    })()`);
+    return [r.added && r.repeated && r.versioned && r.builtinDedup && r.renamed && r.gone && r.hasLib && r.backupHasBoards, r];
+  });
+  await run('authored drop on board auto-adds to library without duplicate', async () => {
+    await fresh('#studio/drafts'); await wait(700);
+    await js(`document.getElementById('new-board').click()`); await wait(2000);
+    const rect = await js(`(() => { const r = document.getElementById('board-frame').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await js(`window.__authMsgs=[];addEventListener('message',e=>{if(e.data&&e.data.scvShelf===1&&e.data.type==='authored')window.__authMsgs.push(e.data.name)})`);
+    const dir = mkdtempSync(join(tmpdir(), 'scv-drag-')), file = join(dir, 'dragged-widget.html');
+    writeFileSync(file, authoredComp('dropped-widget', 'drop'));
+    try {
+      const data = { items: [], files: [file], dragOperationsMask: 1 };
+      for (let pass = 0; pass < 2; pass++) {
+        for (const type of ['dragEnter', 'dragOver', 'drop']) await send('Input.dispatchDragEvent', { type, x: rect.x, y: rect.y, data });
+        await wait(1200);
+      }
+      const r = await js(`(async () => {
+        const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        const rows = await new Promise((res, rej) => { const g = db.transaction('library', 'readonly').objectStore('library').getAll(); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); });
+        db.close();
+        return { names: rows.map(r => r.name), msgs: window.__authMsgs };
+      })()`);
+      return [r.names.filter(n => n === 'dropped-widget').length === 1 && r.msgs.length >= 1, r];
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  await run('workspace backup restores custom library entries', async () => {
+    const dropped = await js(`(async () => {
+      const backup = { app: 'scav-studio', version: 2, boards: [], library: [{ id: 'lib-restored', group: 'components', name: 'restored', title: 'restored', sub: 'backup', family: 'components:restored', hash: 'abc', version: 1, source: ${JSON.stringify('<!DOCTYPE html>\\n<meta charset="utf-8">\\n<title>restored</title>\\n<template data-scv-comp="restored"><div>ok</div></template>\\n')}, preview: { kind: 'component', css: '', html: '<div>ok</div>' } }] };
+      const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' }));
+      document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      await new Promise(r => setTimeout(r, 900));
+      return document.getElementById('toast').textContent;
+    })()`);
+    await navAway('#studio/library');
+    const r = { toast: await js(`document.getElementById('toast').textContent`), titles: await js(`[...document.querySelectorAll('#board-grid .lib-card .board-title')].map(e => e.textContent)`) };
+    return [dropped.includes('restored') && r.titles.includes('restored'), { dropped, ...r }];
+  });
+  await run('clear workspace removes boards and custom library entries', async () => {
+    await js(`document.getElementById('clear-workspace').click()`); await wait(200);
+    await js(`document.getElementById('confirm-ok').click()`); await wait(900);
+    const r = await js(`(async () => {
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const counts = await new Promise((res, rej) => { const tx = db.transaction(['boards', 'library'], 'readonly'); const b = tx.objectStore('boards').count(); const l = tx.objectStore('library').count(); let bc, lc; b.onsuccess = () => { bc = b.result; if (lc !== undefined) res({ b: bc, l: lc }); }; l.onsuccess = () => { lc = l.result; if (bc !== undefined) res({ b: bc, l: lc }); }; tx.onerror = () => rej(tx.error); });
+      db.close(); return { counts, toast: document.getElementById('toast').textContent };
+    })()`);
+    return [r.counts.b === 0 && r.counts.l === 0 && r.toast === 'workspace cleared', r];
+  });
+  await run('missing examples catalog explains the sibling folder', async () => {
+    serveCatalog = false;
+    await fresh('#studio/library'); await wait(900);
+    const r = await js(`({ catalog: !!window.scvExamplesCatalog, cards: document.querySelectorAll('.lib-card').length, title: document.getElementById('empty-title').textContent, text: document.getElementById('empty-text').textContent, note: document.getElementById('library-note').textContent })`);
+    serveCatalog = true;
+    await reload('#studio/library'); await wait(500);
+    return [r.catalog === false && r.cards === 0 && r.title === 'examples not found' && r.text.includes('put examples/ beside index.html') && r.note.includes('put examples/ beside index.html'), r];
   });
 
   await reset();
@@ -658,7 +848,7 @@ try {
       const cards = [...document.querySelectorAll('.board-card')], cardOf = t => cards.find(c => c.querySelector('.board-title').textContent === t);
       const victimId = cardOf('victim').dataset.id, openId = cardOf('open board').dataset.id;
       const read = id => new Promise((res, rej) => {
-        const open = indexedDB.open('scav-studio', 1);
+        const open = indexedDB.open('scav-studio', 2);
         open.onsuccess = () => { const db = open.result, g = db.transaction('boards', 'readonly').objectStore('boards').get(id);
           g.onsuccess = async () => { const rec = g.result; db.close(); res(rec && { id: rec.id, text: await rec.blob.text() }); };
           g.onerror = () => rej(g.error); };

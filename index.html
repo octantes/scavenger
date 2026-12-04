@@ -536,6 +536,55 @@
   .board-actions .btn { padding: .35rem; width: 30px; height: 30px; justify-content: center; }
   .board-actions .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .topbar .btn svg, .bm-shimmer-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .library-note {
+    margin-bottom: 14px; padding: 10px calc(10px + .46em); border-radius: var(--corner-low); /* left pad matches the line's ink inset */
+    box-shadow: inset 0 0 0 1px var(--lirio-a40); background: var(--lirio-a08);
+    color: var(--text-dim); font: 1rem/1.6 var(--font-mono);
+  }
+  .library-section { grid-column: 1 / -1; margin: 8px 0 -4px; font: 700 .72rem var(--font-mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--text-dim); }
+  .library-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--library-col, 230px), 1fr)); gap: var(--library-gap, 16px); grid-auto-flow: dense; }
+  .library-group-nodes { grid-auto-flow: row; }
+  .lib-card .board-thumb::after { content: 'drop'; }
+  .lib-card.lib-wide { grid-column: span 2; }
+  .library-group-nodes .lib-card { grid-column: auto; } /* after .lib-wide - nodes never span two columns */
+  .lib-card.lib-wide .board-thumb { aspect-ratio: 16 / 5; }
+  @media (max-width: 760px) { .lib-card.lib-wide { grid-column: auto; } .lib-card.lib-wide .board-thumb { aspect-ratio: 16 / 10; } }
+  .lib-preview, .lib-node-preview { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .lib-preview .lib-stage { position: absolute; top: 0; left: 0; width: max-content; transform-origin: top left; }
+  .lib-node-preview { display: grid; place-items: center; }
+  .lib-node-scale { position: relative; width: 32px; height: 32px; transform: scale(2); }
+  .lib-node { /* keep in sync with the node host + dot in patchbay.html NODE_CSS */
+    position: absolute; display: flex; align-items: center; height: 32px; min-width: 32px; border-radius: 16px;
+    --node: var(--cristal); --glyph: var(--background-sunk); --cs: var(--lirio);
+    box-shadow: 0 0 0 2px var(--background-sunk), 0 0 0 4px var(--cs);
+    color: var(--glyph); font: 700 13px var(--font-mono-scav); user-select: none;
+  }
+  .lib-node-dot { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--node); }
+  .lib-node-glyph { display: block; }
+  .lib-node-dot svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  .lib-node-caret { position: absolute; right: -14px; top: 50%; margin-top: -4px; width: 8px; height: 8px; fill: none; stroke: var(--text-base); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .5; }
+  .library-drawer {
+    position: absolute; inset: 0 0 0 auto; z-index: 61;
+    width: min(420px, 46vw); display: flex; flex-direction: column; min-height: 0;
+    background: var(--background-raised); box-shadow: inset 1px 0 0 var(--lirio-a40), -14px 0 40px rgba(0,0,0,.5);
+  }
+  .drawer-head { flex: none; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; box-shadow: inset 0 -1px 0 var(--humo-a15); }
+  .drawer-head h3 { margin: 0; font-family: var(--font-grotesk); font-size: 1.1rem; color: var(--cristal); }
+  .drawer-head .spacer { flex: 1; }
+  .drawer-head .btn { padding: .4rem .7rem; }
+  .drawer-head #drawer-close { width: 32px; height: 32px; padding: 0; justify-content: center; }
+  .drawer-note { flex: none; margin: 10px 12px 0; }
+  .drawer-grid { --library-col: 170px; --library-gap: 10px; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--library-gap); align-content: start; padding: 12px; }
+  .library-drop-overlay { position: absolute; inset: 0; z-index: 62; pointer-events: none; }
+  .library-drop-overlay.active { pointer-events: auto; }
+  @media (max-width: 1250px) {
+    .topbar-actions #board-library { width: 36px; padding: .5rem; justify-content: center; }
+    .topbar-actions #board-library .btn-word { display: none; }
+  }
+  @media (max-width: 760px) {
+    .library-drawer { width: min(360px, 78vw); }
+    .drawer-grid { --library-col: 150px; }
+  }
   dialog.export { max-width: min(480px, 92vw); }
   dialog.export .dialog-body { gap: 10px; }
   .export-option.bookmarklet-link {
@@ -649,11 +698,11 @@
     .rail {
       order: 2; width: 100%; flex: none; overflow: visible;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-columns: auto auto minmax(0, 1fr) auto auto;
       grid-template-rows: repeat(2, auto);
       grid-template-areas:
-        "drafts find export clear"
-        "trash sort import clear";
+        "drafts library find export clear"
+        "trash sort sort import clear";
       gap: 6px 10px; padding: 8px 10px;
       box-shadow: inset 0 1px 0 var(--humo-a15);
     }
@@ -662,6 +711,7 @@
     .rail .backup { display: contents; }
     .rail .tab, .rail .field, .rail .btn { width: 100%; min-width: 0; }
     .rail .tab[data-tab="drafts"] { grid-area: drafts; }
+    .rail .tab[data-tab="library"] { grid-area: library; }
     .rail .tab[data-tab="trash"] { grid-area: trash; }
     #shelf-search { grid-area: find; }
     #shelf-sort { grid-area: sort; }
@@ -673,10 +723,10 @@
   }
   @media (max-width: 350px) {
     .rail {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       grid-template-areas:
-        "drafts export clear"
-        "trash import clear";
+        "drafts library export clear"
+        "trash import import clear";
     }
     #shelf-search, #shelf-sort { display: none; }
   }
@@ -787,6 +837,7 @@
     <aside class="rail">
       <h4>boards</h4>
       <a class="tab" data-tab="drafts" href="#studio/drafts">drafts <span class="count" id="count-drafts">0</span></a>
+      <a class="tab" data-tab="library" href="#studio/library">library <span class="count" id="count-library">0</span></a>
       <a class="tab" data-tab="trash" href="#studio/trash">trash <span class="count" id="count-trash">0</span></a>
       <h4>find</h4>
       <input class="field" id="shelf-search" type="search" placeholder="find a board" aria-label="find a board">
@@ -810,11 +861,14 @@
         <div class="shelf-actions">
           <button class="btn success" id="new-board">+ new board</button>
           <button class="btn" id="import-board">import html</button>
+          <button class="btn success" id="library-add" hidden>+ add file</button>
           <input type="file" id="import-file" accept=".html,text/html" hidden>
+          <input type="file" id="library-file" accept=".html,text/html" hidden>
           <input type="file" id="quick-import-file" accept=".html,.htm,.json,text/html,application/json" multiple hidden>
           <button class="btn danger" id="empty-trash" hidden>empty trash</button>
         </div>
       </div>
+      <div class="library-note" id="library-note" hidden></div>
       <div class="board-grid" id="board-grid"></div>
       <div class="empty" id="shelf-empty" hidden>
         <strong id="empty-title">no boards here yet</strong>
@@ -833,13 +887,27 @@
       <input class="field board-title-edit" id="board-title" aria-label="board title" maxlength="80" hidden>
     </div>
     <div class="topbar-actions">
+      <button class="btn lirio" id="board-library" aria-label="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6v14H4zM14 5.5h6v14h-6z"/><path d="M4 9.5h6M14 9.5h6"/></svg><span class="btn-word">library</span></button>
       <button class="btn lirio bm-shimmer-btn" id="board-bookmarklet" draggable="true" aria-label="get bookmarklet" data-bm-button></button>
       <button class="btn lirio bm-shimmer-btn" id="board-quests" aria-label="get quests" data-quest-button></button>
       <button class="btn lirio" id="board-download" aria-haspopup="dialog" aria-label="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="btn-word">download</span></button>
       <button class="btn success" id="board-save" aria-label="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span id="board-save-label" class="btn-word">saved</span></button>
     </div>
   </div>
-  <div class="board-frame-wrap"><iframe id="board-frame" title="board editor"></iframe></div>
+  <div class="board-frame-wrap">
+    <iframe id="board-frame" title="board editor"></iframe>
+    <aside class="library-drawer" id="library-drawer" hidden aria-label="library">
+      <div class="drawer-head">
+        <h3>library</h3><div class="spacer"></div>
+        <button class="btn success" id="drawer-add">+ add file</button>
+        <input type="file" id="drawer-file" accept=".html,text/html" hidden>
+        <button class="btn danger" id="drawer-close" title="close" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <div class="library-note drawer-note" id="drawer-note" hidden></div>
+      <div class="drawer-grid" id="drawer-grid"></div>
+    </aside>
+    <div class="library-drop-overlay" id="library-drop-overlay" hidden></div>
+  </div>
 </div>
 
 <div id="dialog-backdrop" hidden></div>
@@ -1115,6 +1183,7 @@
   window.scvSurfaceReady = surfaceReady;
   surfaceReady.then(() => { fitScreen(); screenEl.classList.add('ready'); });
 </script>
+<script src="examples/catalog.js"></script>
 <script id="scv-app">
 (() => {
   const $ = id => document.getElementById(id);
@@ -1126,15 +1195,22 @@
   document.querySelectorAll('[data-quest-button]').forEach(b => b.append(questButtonTemplate.content.cloneNode(true)));
   const showView = document.querySelector('.screen'), studioView = $('studio-view'), boardView = $('board-view');
   const grid = $('board-grid'), dialog = $('bm-dialog'), questDialog = $('quest-dialog'); let frame = $('board-frame');
+  const libraryDrawer = $('library-drawer'), libraryDropOverlay = $('library-drop-overlay');
+  const LIB_MIME = 'application/x-scv-library';
+  const LIB_TRUST = 'library files are inert until used - once dropped, their code runs in the board, so add only files you trust';
+  const LIB_MISSING = 'put examples/ beside index.html, or use the hosted studio, to see the built-in library';
+  const LIB_LOCAL = 'built-in files cannot be read from file: here - use the hosted studio or serve this folder over http';
   const DB = 'scav-studio';
   let dbPromise = null, blankPromise = null, bmSource = '';
   let current = null, dirty = false, saving = false, frameReady = false, shelfTab = 'drafts', dragId = null;
+  let libDragId = null, frameToken = '', pendingImport = null;
   let toastTimer = 0, shelfRender = 0;
   let lastHash = location.hash, leavingBoard = false;
   let routeChain = Promise.resolve(), routeSeq = 0, activeSave = null;
   const exporters = new Map();
   const saveWaiters = new Map();
   const saveQueue = new Map();
+  const importWaiters = new Map();
   const dialogStack = [];
   const dialogReturnFocus = new Map();
 
@@ -1191,6 +1267,7 @@
     closeExportDialog();
     if (dialog.open) closeDialog(dialog);
     if (questDialog.open) closeDialog(questDialog);
+    libraryDrawer.hidden = true;
   }
   document.querySelectorAll('dialog.studio-dialog').forEach(d => d.addEventListener('close', () => {
     untrackDialog(d); syncDialogLayer();
@@ -1268,10 +1345,11 @@
   function openDB() {
     return dbPromise ||= new Promise((resolve, reject) => {
       if (!indexedDB) return reject(new Error('IndexedDB is unavailable'));
-      const req = indexedDB.open(DB, 1);
+      const req = indexedDB.open(DB, 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('boards')) db.createObjectStore('boards', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('library')) db.createObjectStore('library', { keyPath: 'id' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('could not open local storage'));
@@ -1292,6 +1370,9 @@
   const allBoards = () => ask('boards', 'readonly', s => s.getAll());
   const getBoard = id => ask('boards', 'readonly', s => s.get(id));
   const putBoard = b => ask('boards', 'readwrite', s => s.put(b));
+  const allLibrary = () => ask('library', 'readonly', s => s.getAll());
+  const putLibrary = e => ask('library', 'readwrite', s => s.put(e));
+  const deleteLibrary = ids => ask('library', 'readwrite', s => ids.forEach(id => s.delete(id)));
   const purge = ids => new Promise((resolve, reject) => {
     openDB().then(db => {
       const tx = db.transaction('boards', 'readwrite');
@@ -1315,6 +1396,17 @@
     pb.setZoom(pb.zoom * (1 - e.deltaY * 0.001), e.clientX, e.clientY);
   }, { capture: true, passive: false });
   function send(m) { parent.postMessage(Object.assign({ scvShelf: 1 }, m), '*'); }
+  var shelfToken = '__SCV_SHELF_TOKEN__';
+  var authoredMarkers = function (text) {
+    return /<template[^>]+data-scv-comp/i.test(text) || /<script[^>]*type=['"]scv\\/node['"][^>]*data-scv-node/i.test(text);
+  };
+  document.addEventListener('drop', function (e) { // observe only - patchbay still owns the import
+    var dt = e.dataTransfer, file = dt && dt.files && dt.files[0];
+    if (!file || !(/\\.html?$/i.test(file.name || '') || file.type === 'text/html') || !file.text) return;
+    file.text().then(function (text) {
+      if (authoredMarkers(text)) send({ type: 'authored', token: shelfToken, name: file.name, text: text });
+    }).catch(function () {});
+  }, true);
   function thumb(pb) {
     var W = 240, H = 150, DPR = 2, LIRIO = '#986C98', CRISTAL = '#8AB6BB', DANGER = '#985954', SUCCESS = '#6FAC67';
     var c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
@@ -1418,7 +1510,22 @@
     return c.toDataURL('image/png');
   }
   addEventListener('message', async function (e) {
-    if (e.source !== parent || !e.data || e.data.scvShelf !== 'save') return;
+    if (e.source !== parent || !e.data) return;
+    if (e.data.scvShelf === 'bridge' && e.data.type === 'import' && e.data.frameToken === shelfToken) {
+      try {
+        var pb = document.querySelector('scv-patchbay');
+        if (!pb || typeof pb.import !== 'function') throw new Error('this board has no patchbay');
+        var opts = {};
+        if (typeof e.data.x === 'number' && typeof e.data.y === 'number' && typeof pb.toCanvas === 'function')
+          opts.at = pb.toCanvas(e.data.x, e.data.y);
+        var out = pb.import(String(e.data.text || ''), opts) || [];
+        send({ type: 'imported', token: e.data.token, count: out.length });
+      } catch (err) {
+        send({ type: 'import-error', token: e.data.token, message: String(err && err.message || err) });
+      }
+      return;
+    }
+    if (e.data.scvShelf !== 'save') return;
     busy = true;
     try {
       var pb = document.querySelector('scv-patchbay');
@@ -1448,10 +1555,11 @@
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready); else ready();
 })();<\/script>`;
 
-  const withBridge = html => { // patchbay's save() mentions </body> inside a string - only the real last tag counts
+  const withBridge = (html, token) => { // patchbay's save() mentions </body> inside a string - only the real last tag counts
     const re = /<\/body\s*>/gi; let last = null, m;
     while ((m = re.exec(html))) last = m;
-    return last ? html.slice(0, last.index) + bridge + '\n' + html.slice(last.index) : html + '\n' + bridge;
+    const code = bridge.replace('__SCV_SHELF_TOKEN__', token || '');
+    return last ? html.slice(0, last.index) + code + '\n' + html.slice(last.index) : html + '\n' + code;
   };
 
   function cancelActiveSave(reason) { if (activeSave) settleSave(activeSave.token, false, new Error(reason)); }
@@ -1459,13 +1567,14 @@
   function showFrame(html) {
     cancelActiveSave('board changed during save');
     frameReady = false; dirty = false; saving = false; updateButtons();
+    frameToken = uid(); importWaiters.clear();
     // a fresh browsing context each time: reusing one re-registers patchbay's canvas addon on every load,
     // so two wheel handlers fight over the view and panning stops after a little movement
     const fresh = frame.cloneNode(false);
     fresh.setAttribute('sandbox', 'allow-scripts allow-downloads');
     frame.replaceWith(fresh); frame = fresh;
     // srcdoc adds no history entry; the sandbox keeps the board off the wrapper origin
-    frame.srcdoc = withBridge(html);
+    frame.srcdoc = withBridge(html, frameToken);
   }
 
   const OLD_BOARD = 'boards before v2.0 not supported, open the file directly - sorry!';
@@ -1533,7 +1642,7 @@
     return b;
   };
 
-  const wireRenameInput = (input, getRec, restore, afterCommit, focusTarget) => {
+  const wireRenameInput = (input, getRec, restore, afterCommit, focusTarget, put = putBoard) => {
     let done = false, generation = 0;
     const focusBack = () => { if (focusTarget?.isConnected) focusTarget.focus(); };
     const saveTitle = async () => {
@@ -1545,7 +1654,7 @@
       const title = input.value.trim();
       if (!title || title === rec.title) { restore(); focusBack(); return; }
       try {
-        await putBoard({ ...rec, title });
+        await put({ ...rec, title });
         if (token !== generation) return;
         rec.title = title;
         restore();
@@ -1602,26 +1711,300 @@
     return !rec.deletedAt && !!rec.blob;
   }
 
+  const fnv = text => { // newline-normalized so it matches the generated catalog's file hashes
+    const s = String(text).replace(/\r\n?/g, '\n');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  };
+  const DEFS = 'template[data-scv-comp], script[type="scv/node"][data-scv-node]';
+  const defsIn = text => [...new DOMParser().parseFromString(String(text), 'text/html').querySelectorAll(DEFS)];
+  const escapeText = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const defSource = (el, name) => '<!DOCTYPE html>\n<meta charset="utf-8">\n<title>' + escapeText(name) + '</title>\n' + el.outerHTML + '\n';
+  const cleanPreviewCss = css => String(css).replace(/@import[^;]*;/gi, '').replace(/url\(\s*(['"]?)[^)]*\1\s*\)/gi, 'none');
+  const cleanPreviewHtml = html => {
+    const wrap = document.createElement('div'); wrap.innerHTML = String(html);
+    wrap.querySelectorAll('script,iframe,object,embed,form,link,meta,base').forEach(n => n.remove());
+    wrap.querySelectorAll('*').forEach(n => {
+      for (const a of [...n.attributes]) {
+        const key = a.name.toLowerCase();
+        if (/^on/.test(key) || ['srcdoc', 'action', 'formaction', 'xlink:href'].includes(key)) n.removeAttribute(a.name);
+        else if ((key === 'src' || key === 'href') && !/^\s*(#|data:image\/)/i.test(a.value)) n.removeAttribute(a.name);
+      }
+    });
+    return wrap.innerHTML;
+  };
+  const previewOfDef = (el, group, name) => {
+    if (group === 'nodes') {
+      const src = el.textContent || '';
+      return { kind: 'node', name,
+        icon: (src.match(/\bicon:\s*['"]([^'"]*)['"]/) || [])[1] || '',
+        color: (src.match(/\bcolor:\s*['"]([^'"]*)['"]/) || [])[1] || '' };
+    }
+    const scope = el.content || el;
+    const css = [...scope.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    // optional static fixture in the same file: shows a populated preview without running scripts
+    const fixture = [...(el.ownerDocument?.querySelectorAll('template[data-scv-preview]') || [])]
+      .find(t => t.getAttribute('data-scv-preview') === name);
+    const html = cleanPreviewHtml((fixture ? fixture.innerHTML : el.innerHTML).replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ''));
+    return { kind: 'component', css: cleanPreviewCss(css), html };
+  };
+  const parseAuthored = (text, name) => {
+    const hash = fnv(text); // file-level, identical to the catalog's hash for built-ins
+    return defsIn(text).map(el => {
+      const node = el.localName === 'script';
+      const src = el.textContent || '';
+      const defName = node ? ((src.match(/\bname:\s*['"]([^'"]+)['"]/) || [])[1] || 'node') : el.getAttribute('data-scv-comp');
+      if (!defName || !/^[a-z0-9_-]+$/i.test(defName)) return null;
+      const group = node ? 'nodes' : 'components';
+      return { group, name: defName, title: defName.toLowerCase(), sub: name || 'authored file', family: group + ':' + defName,
+        hash, source: defSource(el, defName), preview: previewOfDef(el, group, defName), created: now() };
+    }).filter(Boolean);
+  };
+  const libraryCatalog = () => Array.isArray(window.scvExamplesCatalog) ? window.scvExamplesCatalog : [];
+  const libraryNote = el => {
+    const fallback = !libraryCatalog().length ? LIB_MISSING : location.protocol === 'file:' ? LIB_LOCAL : '';
+    el.hidden = false;
+    el.textContent = fallback ? LIB_TRUST + ' · ' + fallback : LIB_TRUST;
+  };
+  const loadLibrary = async () => [...libraryCatalog(), ...await allLibrary()];
+  const findLibraryEntry = async id => (await loadLibrary()).find(e => e.id === id) || null;
+  const sourceForEntry = async entry => {
+    if (entry.source) return entry.source;
+    let text;
+    try {
+      const res = await fetch('examples/' + entry.file);
+      if (!res.ok) throw new Error('http ' + res.status);
+      text = await res.text();
+    } catch { throw new Error(LIB_LOCAL); }
+    const el = defsIn(text)[entry.pick || 0];
+    if (!el) throw new Error('example definition is missing');
+    return defSource(el, entry.name);
+  };
+  function sendImport(text, recId, point, title) {
+    if (!current || current.id !== recId || !frameReady) { pendingImport = { text, recId, point, title }; return; }
+    const token = uid();
+    importWaiters.set(token, { recId, title });
+    frame.contentWindow.postMessage({ scvShelf: 'bridge', type: 'import', token, frameToken, text, x: point?.x, y: point?.y }, '*');
+  }
+  function flushPendingImport() {
+    const p = pendingImport;
+    if (!p) return;
+    pendingImport = null;
+    sendImport(p.text, p.recId, p.point, p.title);
+  }
+  async function insertLibraryEntry(entry, point) {
+    let text;
+    try { text = await sourceForEntry(entry); }
+    catch (err) { toast(err.message || String(err), 'error'); return; }
+    if (current && !boardView.hidden) sendImport(text, current.id, point, entry.title);
+    else {
+      const rec = await newRecord('draft', new Blob([await blankHtml()], { type: 'text/html' }), 'untitled board');
+      pendingImport = { text, recId: rec.id, point, title: entry.title };
+      navigateToBoard(rec);
+    }
+  }
+  async function addAuthoredText(text, name) {
+    const defs = parseAuthored(text, name);
+    if (!defs.length) throw new Error('not a scavenger component or node file');
+    const existing = await allLibrary();
+    let added = 0;
+    for (const def of defs) {
+      if ([...libraryCatalog(), ...existing].some(e => e.family === def.family && e.hash === def.hash)) continue;
+      const versions = existing.filter(e => e.family === def.family).map(e => e.version || 1);
+      const version = versions.length ? Math.max(...versions) + 1 : 1;
+      const rec = Object.assign({ id: 'lib-' + uid() }, def, { title: version === 1 ? def.title : def.title + ' v' + version, version });
+      await putLibrary(rec); existing.push(rec); added++;
+    }
+    if (added) {
+      await renderShelf(shelfTab);
+      await renderLibraryDrawer();
+      toast(added === 1 ? 'saved to library' : 'saved ' + added + ' to library', 'success');
+    } else toast('already in library', 'success');
+    return added;
+  }
+  function renameLibrary(entry, card) {
+    const label = card.querySelector('.board-title');
+    const input = document.createElement('input');
+    input.type = 'text'; input.className = 'field board-title-edit';
+    input.value = entry.title; input.maxLength = 80;
+    input.setAttribute('aria-label', 'library item title');
+    label.replaceWith(input); input.focus(); input.select();
+    wireRenameInput(input, () => entry, () => {
+      const span = document.createElement('div'); span.className = 'board-title'; span.textContent = entry.title;
+      input.replaceWith(span);
+    }, () => { renderShelf(shelfTab); renderLibraryDrawer(); }, card, putLibrary);
+  }
+  const glyphCanvas = document.createElement('canvas');
+  const glyphCtx = glyphCanvas.getContext('2d');
+  const glyphShifts = new Map();
+  const opticalGlyphShift = (text, cs) => {
+    if (!text || !glyphCtx) return 0;
+    const size = parseFloat(cs.fontSize) || 13;
+    const font = [cs.fontStyle, cs.fontWeight, size * 10 + 'px', cs.fontFamily].join(' ');
+    const key = font + '|' + text;
+    if (glyphShifts.has(key)) return glyphShifts.get(key);
+    glyphCtx.font = font;
+    const m = glyphCtx.measureText(text);
+    const ascent = m.actualBoundingBoxAscent, descent = m.actualBoundingBoxDescent;
+    // Measure at 10x for a stable ink box, then nudge only the visible glyph. The 13px node
+    // glyph sits on a 20px baseline inside the 32px dot, so its center needs a 4px offset.
+    const shift = Number.isFinite(ascent) && Number.isFinite(descent)
+      ? (ascent - descent) / 20 - size * 4 / 13
+      : 0;
+    glyphShifts.set(key, shift);
+    return shift;
+  };
+  const fitNodeGlyph = dot => {
+    const glyph = dot.querySelector('.lib-node-glyph');
+    if (!glyph) return;
+    glyph.style.transform = 'translateY(' + opticalGlyphShift(glyph.textContent, getComputedStyle(glyph)).toFixed(2) + 'px)';
+  };
+  const fitLibraryPreview = host => {
+    const box = host.parentElement;
+    if (!box?.clientWidth || !box.clientHeight) return;
+    const w = host.offsetWidth, h = host.offsetHeight;
+    if (!w || !h) return;
+    const card = host.closest('.lib-card');
+    const wide = w >= 260 && w / h >= 1.8; // clearly landscape previews get a second column
+    if (card && card.classList.contains('lib-wide') !== wide) {
+      card.classList.toggle('lib-wide', wide);
+      requestAnimationFrame(() => host._fit?.());
+      return;
+    }
+    const pad = Math.max(12, Math.min(20, Math.round(Math.min(box.clientWidth, box.clientHeight) * .09)));
+    const availW = Math.max(1, box.clientWidth - pad * 2), availH = Math.max(1, box.clientHeight - pad * 2);
+    const fit = Math.min(availW / w, availH / h);
+    const areaFit = Math.sqrt(box.clientWidth * box.clientHeight * .32 / (w * h)); // optical weight, not edge contact
+    const scale = Math.min(fit, areaFit, 1.2);
+    host.style.transform = 'scale(' + scale + ')';
+    host.style.left = (box.clientWidth - w * scale) / 2 + 'px';
+    host.style.top = (box.clientHeight - h * scale) / 2 + 'px';
+  };
+  function makeLibraryCard(entry) {
+    const card = document.createElement('article');
+    card.className = 'board-card lib-card'; card.draggable = true; card.tabIndex = 0;
+    card.dataset.id = entry.id; card.dataset.group = entry.group;
+    card.setAttribute('role', 'button'); card.setAttribute('aria-label', 'drop ' + entry.title);
+    const thumb = document.createElement('div'); thumb.className = 'board-thumb';
+    const preview = entry.preview || { kind: entry.group === 'nodes' ? 'node' : 'component', name: entry.name };
+    if (preview.kind === 'node') {
+      const stage = document.createElement('div'); stage.className = 'lib-node-preview';
+      const scale = document.createElement('div'); scale.className = 'lib-node-scale';
+      const node = document.createElement('div'); node.className = 'lib-node';
+      node.style.setProperty('--node', preview.color || 'var(--cristal)');
+      const dot = document.createElement('span'); dot.className = 'lib-node-dot';
+      const raw = String(preview.icon || ''), fallback = String(entry.name || '◆')[0] || '◆';
+      const glyph = raw || fallback;
+      if (/^\s*<svg[\s>]/i.test(glyph)) dot.innerHTML = glyph;
+      else {
+        const mark = document.createElement('span'); mark.className = 'lib-node-glyph'; mark.textContent = glyph;
+        dot.append(mark); dot._fitGlyph = () => fitNodeGlyph(dot);
+        requestAnimationFrame(() => dot._fitGlyph());
+      }
+      const caret = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      caret.setAttribute('class', 'lib-node-caret'); caret.setAttribute('viewBox', '0 0 8 8');
+      caret.innerHTML = '<path d="M2.9 1.55 5.1 4 2.9 6.45"/>';
+      node.append(dot, caret); scale.append(node); stage.append(scale); thumb.append(stage);
+    } else {
+      const stage = document.createElement('div'); stage.className = 'lib-preview';
+      const host = document.createElement('div'); host.className = 'lib-stage'; stage.append(host); thumb.append(stage);
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<style>:host{display:block;width:max-content;font-family:var(--font-mono);color:var(--text-base)}*,*::before,*::after{box-sizing:border-box}</style>'
+        + '<style>' + (preview.css || '') + '</style>' + (preview.html || '');
+      root.querySelectorAll('a, button, input, select, textarea, [tabindex]').forEach(n => n.setAttribute('tabindex', '-1')); // preview only - keep the card a single tab stop
+      host._fit = () => fitLibraryPreview(host);
+      requestAnimationFrame(() => host._fit());
+    }
+    const meta = document.createElement('div'); meta.className = 'board-meta';
+    const title = document.createElement('div'); title.className = 'board-title'; title.textContent = entry.title;
+    const sub = document.createElement('div'); sub.className = 'board-sub';
+    sub.append(document.createTextNode(entry.group === 'nodes' ? 'node' : 'component'));
+    sub.append(document.createTextNode(' · ' + (entry.sub || 'library')));
+    meta.append(title, sub);
+    card.append(thumb, meta);
+    if (!entry.file) {
+      const acts = document.createElement('div'); acts.className = 'board-actions';
+      acts.append(action('rename', () => renameLibrary(entry, card), 'rename'),
+        action('delete', async () => {
+          if (!await askConfirm('delete library item', 'delete “' + entry.title + '” from the library? boards already using it are untouched', { ok: 'delete' }, 'delete “' + entry.title + '” from the library?')) return;
+          await deleteLibrary([entry.id]); await renderShelf(shelfTab); await renderLibraryDrawer(); toast('deleted from library', 'success');
+        }, 'trash', 'danger'));
+      card.append(acts);
+    }
+    const insert = () => caught(() => insertLibraryEntry(entry))();
+    card.addEventListener('click', e => { if (e.target.closest('button, input')) return; insert(); });
+    card.addEventListener('keydown', e => {
+      if (e.target !== card) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); insert(); }
+    });
+    card.addEventListener('dragstart', e => {
+      libDragId = entry.id; card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(LIB_MIME, entry.id);
+    });
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); libDragId = null; libraryDropOverlay.hidden = true; });
+    return card;
+  }
+  function librarySections(list) {
+    const out = [];
+    for (const group of ['components', 'nodes']) {
+      const items = list.filter(e => e.group === group).sort((a, b) => a.title.localeCompare(b.title));
+      if (!items.length) continue;
+      const head = document.createElement('h3'); head.className = 'library-section'; head.textContent = group;
+      const grid = document.createElement('div');
+      grid.className = 'library-group library-group-' + group;
+      grid.append(...items.map(makeLibraryCard));
+      out.push(head, grid);
+    }
+    return out;
+  }
+  async function renderLibraryDrawer() {
+    if (libraryDrawer.hidden) return;
+    libraryNote($('drawer-note'));
+    $('drawer-grid').replaceChildren(...librarySections(await loadLibrary()));
+  }
+  async function renderLibraryView(seq) {
+    const catalog = libraryCatalog();
+    libraryNote($('library-note'));
+    const list = await loadLibrary();
+    if (seq !== shelfRender) return;
+    $('count-library').textContent = list.length;
+    grid.replaceChildren(...librarySections(list));
+    $('shelf-empty').hidden = list.length > 0;
+    $('studio-bookmarklet').hidden = true; $('studio-quests').hidden = true;
+    $('empty-new').hidden = true; $('empty-bm').hidden = true; $('empty-quests').hidden = true;
+    if (!list.length) {
+      $('empty-title').textContent = !catalog.length ? 'examples not found' : 'no components or nodes here yet';
+      $('empty-text').textContent = !catalog.length ? LIB_MISSING : 'add an authored html file, or use the built-in examples';
+    }
+    await renderLibraryDrawer();
+  }
+
   async function renderShelf(tab) {
     const seq = ++shelfRender;
     shelfTab = tab;
     closeExportDialog();
     document.querySelectorAll('.rail .tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
     $('shelf-title').textContent = tab;
-    $('new-board').hidden = tab === 'trash';
-    $('import-board').hidden = tab === 'trash';
+    $('new-board').hidden = tab !== 'drafts';
+    $('import-board').hidden = tab !== 'drafts';
+    $('library-add').hidden = tab !== 'library';
+    $('library-note').hidden = true;
     $('empty-trash').hidden = true;
     $('shelf-empty').hidden = true;
     $('studio-bookmarklet').hidden = true;
     $('studio-quests').hidden = true;
+    $('empty-new').hidden = false; $('empty-bm').hidden = false; $('empty-quests').hidden = false;
     $('empty-title').textContent = tab === 'trash' ? 'trash is empty' : 'no boards here yet';
     $('empty-text').textContent = tab === 'trash' ? 'deleted boards can be restored from here'
       : 'create a board, then go grab something from the web';
     grid.replaceChildren();
+    if (tab === 'library') { await renderLibraryView(seq); return; }
     const all = await editableRecords();
     if (seq !== shelfRender) return;
     $('count-drafts').textContent = all.filter(r => matches('drafts', r)).length;
     $('count-trash').textContent = all.filter(r => matches('trash', r)).length;
+    $('count-library').textContent = (await loadLibrary()).length;
     const q = $('shelf-search').value.trim().toLowerCase();
     let list = all.filter(r => matches(tab, r) && (!q || r.title.toLowerCase().includes(q)));
     const sort = $('shelf-sort').value;
@@ -1753,7 +2136,7 @@
       const token = 'export-' + uid(), f = document.createElement('iframe');
       f.title = 'export ' + kind; f.setAttribute('aria-hidden', 'true'); f.className = 'export-frame';
       f.setAttribute('sandbox', 'allow-scripts');
-      f.srcdoc = withBridge(html);
+      f.srcdoc = withBridge(html, token);
       let settled = false;
       const finish = (fn, value) => {
         if (settled) return; settled = true;
@@ -1791,8 +2174,19 @@
     }
     if (!current || e.source !== frame.contentWindow) return;
     const active = activeSave;
-    if (d.type === 'ready') { frameReady = true; updateButtons(); }
+    if (d.type === 'ready') { frameReady = true; updateButtons(); flushPendingImport(); }
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
+    else if (d.type === 'authored') {
+      if (d.token !== frameToken) return;
+      caught(() => addAuthoredText(d.text, d.name))();
+    }
+    else if (d.type === 'imported' || d.type === 'import-error') {
+      const waiter = importWaiters.get(d.token);
+      if (!waiter || waiter.recId !== current.id) return;
+      importWaiters.delete(d.token);
+      if (d.type === 'imported') toast('dropped ' + waiter.title, 'success');
+      else toast(d.message || 'import failed', 'error');
+    }
     else if (d.type === 'error') {
       if (!active || d.token !== active.token || e.source !== active.target) return;
       const message = d.message || 'save failed';
@@ -1825,6 +2219,7 @@
     const fresh = () => seq === routeSeq;
     lastHash = location.hash;
     closeAllDialogs();
+    libraryDrawer.hidden = true; libraryDropOverlay.hidden = true; libDragId = null;
     const hash = location.hash.replace(/^#\/?/, '');
     const parts = hash.split('/').filter(Boolean);
     const view = parts[0] === 'studio' ? 'studio' : parts[0] === 'board' ? 'board' : 'show';
@@ -1833,7 +2228,8 @@
     if (view === 'show') { if (typeof fitScreen === 'function') fitScreen(); return; }
     if (view === 'studio') {
       current = null; frameReady = false; saving = false; updateButtons();
-      await renderShelf(parts[1] === 'trash' ? 'trash' : 'drafts');
+      const tab = parts[1] === 'trash' ? 'trash' : parts[1] === 'library' ? 'library' : 'drafts';
+      await renderShelf(tab);
       return;
     }
     boardView.classList.add('loading');
@@ -1909,6 +2305,31 @@
   $('quest-copy').addEventListener('click', caught(() => copyText(questCommand, 'command copied', 'copy failed - select the command instead')));
   $('quest-download').addEventListener('click', () => toast('quests.mjs downloaded', 'success'));
 
+  $('library-add').addEventListener('click', () => $('library-file').click());
+  $('drawer-add').addEventListener('click', () => $('drawer-file').click());
+  const addFiles = files => caught(async () => {
+    for (const file of files) await addAuthoredText(await file.text(), file.name);
+  })();
+  $('library-file').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) addFiles(files); });
+  $('drawer-file').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) addFiles(files); });
+  $('board-library').addEventListener('click', caught(async () => {
+    libraryDrawer.hidden = !libraryDrawer.hidden;
+    if (!libraryDrawer.hidden) await renderLibraryDrawer();
+  }));
+  $('drawer-close').addEventListener('click', () => { libraryDrawer.hidden = true; });
+  let libFitFrame = 0;
+  const fitLibraryPreviews = () => {
+    cancelAnimationFrame(libFitFrame);
+    libFitFrame = requestAnimationFrame(() => {
+      document.querySelectorAll('.lib-stage').forEach(el => el._fit?.());
+      document.querySelectorAll('.lib-node-dot').forEach(el => el._fitGlyph?.());
+    });
+  };
+  const libraryGridObserver = new ResizeObserver(fitLibraryPreviews);
+  [grid, $('drawer-grid')].forEach(el => libraryGridObserver.observe(el));
+  addEventListener('resize', fitLibraryPreviews);
+  if (document.fonts?.ready) document.fonts.ready.then(fitLibraryPreviews);
+
   const navigateToBoard = rec => { location.hash = '#board/' + encodeURIComponent(rec.id); };
   $('new-board').addEventListener('click', caught(async () => {
     const rec = await newRecord('draft', new Blob([await blankHtml()], { type: 'text/html' }), 'untitled board');
@@ -1946,7 +2367,7 @@
       if (row.blob) row.blob = await encode(row.blob);
       out.push(row);
     }
-    downloadBlob(new Blob([JSON.stringify({ app: 'scav-studio', version: 1, boards: out }, null, 2)], { type: 'application/json' }), 'scav-studio-backup.json');
+    downloadBlob(new Blob([JSON.stringify({ app: 'scav-studio', version: 2, boards: out, library: await allLibrary() }, null, 2)], { type: 'application/json' }), 'scav-studio-backup.json');
     toast('backup downloaded', 'success');
   }));
   function parseBackup(text) {
@@ -1956,7 +2377,7 @@
   }
   async function restoreBackupData(data) {
     const decode = async v => v && /^data:/.test(v) ? await (await fetch(v)).blob() : null;
-    let n = 0;
+    let n = 0, lib = 0;
     for (const row of data.boards) {
       if (!row || !row.id) continue;
       const rec = { ...row };
@@ -1965,8 +2386,13 @@
       rec.blob = blob; rec.kind = 'draft';
       await putBoard(rec); n++;
     }
-    if (!n) { toast('nothing to restore', 'error'); return false; }
-    await renderShelf(shelfTab); toast('restored ' + n + ' boards', 'success');
+    for (const row of Array.isArray(data.library) ? data.library : []) {
+      if (!row?.id || !row.source) continue;
+      await putLibrary(row); lib++;
+    }
+    if (!n && !lib) { toast('nothing to restore', 'error'); return false; }
+    await renderShelf(shelfTab);
+    toast('restored ' + n + ' boards' + (lib ? ' and ' + lib + ' library items' : ''), 'success');
     return true;
   }
   async function restoreBackupFile(file) {
@@ -2014,27 +2440,47 @@
     if (unknown && !ok && !old) toast('not a scavenger board or backup', 'error');
     else if (files.length > 1 && ok) toast('processed ' + ok + ' files' + (skipped ? ', skipped ' + skipped : ''), skipped ? 'error' : 'success');
   }
+  const isLibraryDrag = dt => !!libDragId || !!dt && [...(dt.types || [])].includes(LIB_MIME);
   document.addEventListener('dragover', e => {
+    if (isLibraryDrag(e.dataTransfer)) {
+      e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+      if (!boardView.hidden) { libraryDropOverlay.hidden = false; libraryDropOverlay.classList.add('active'); }
+      return;
+    }
     if (overBoardFrame(e.target) || !isFileDrag(e.dataTransfer)) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
   });
   document.addEventListener('drop', caught(async e => {
     const dt = e.dataTransfer;
+    if (isLibraryDrag(dt)) {
+      e.preventDefault();
+      libraryDropOverlay.hidden = true; libraryDropOverlay.classList.remove('active');
+      const id = libDragId || dt.getData(LIB_MIME);
+      libDragId = null;
+      const entry = id && await findLibraryEntry(id);
+      if (entry && !boardView.hidden) await insertLibraryEntry(entry, { x: e.clientX, y: e.clientY });
+      return;
+    }
     if (overBoardFrame(e.target) || !isFileDrag(dt) || !dt.files.length) return;
     e.preventDefault();
     await processFiles([...dt.files]);
   }));
+  document.addEventListener('dragend', () => {
+    libDragId = null; libraryDropOverlay.hidden = true; libraryDropOverlay.classList.remove('active');
+    document.querySelectorAll('.lib-card.dragging').forEach(c => c.classList.remove('dragging'));
+  });
   $('quick-import-file').addEventListener('change', e => {
     const files = [...e.target.files]; e.target.value = '';
     if (files.length) caught(() => processFiles(files))();
   });
 
   $('clear-workspace').addEventListener('click', caught(async () => {
-    const list = await allBoards();
-    if (!list.length) { toast('workspace is empty'); return; }
-    const count = boardCount(list);
+    const list = await allBoards(), lib = await allLibrary(), total = list.length + lib.length;
+    if (!total) { toast('workspace is empty'); return; }
+    const count = total + (total === 1 ? ' item' : ' items');
     if (!await askConfirm('clear workspace', 'delete ' + count + ' forever? this cannot be undone', { ok: 'clear' }, 'delete ' + count + ' forever?')) return;
     await purge(list.map(r => r.id));
+    await deleteLibrary(lib.map(r => r.id));
     await renderShelf(shelfTab); toast('workspace cleared', 'success');
   }));
 

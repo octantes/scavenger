@@ -119,3 +119,21 @@ host.addEventListener('scv-receive', e => { _lastV = e.detail; inVal.textContent
 render(); syncScroll();
 </script>
 </template>
+
+<template data-scv-preview="script-code">
+<div class="sc">
+  <div class="sc-lab" data-scv-slot="label">script</div>
+  <div class="sc-row">
+    <div class="sc-in">input: <span class="sc-in-val">0.5</span></div>
+    <div class="sc-out">output: <span class="sc-out-val">0.40</span></div>
+  </div>
+  <div class="sc-editor">
+    <div class="sc-gutter"><span>01</span><span>02</span><span>03</span><span>04</span></div>
+    <div class="sc-surface">
+      <div class="sc-syn"><div class="syntax-inner"><div><span class="hl-kw">const</span> gain = v * <span class="hl-num">0.8</span>; <span class="hl-com">// smooth</span></div><div><span class="hl-kw">const</span> peak = Math.max(gain, <span class="hl-num">0</span>);</div><div><span class="hl-kw">return</span> peak.toFixed(<span class="hl-num">2</span>);</div></div></div>
+      <textarea class="sc-ta" spellcheck="false" wrap="off" data-scv-slot="code"></textarea>
+    </div>
+  </div>
+  <div class="sc-foot"><span class="sc-status ok" data-scv-slot="status">ok</span><button class="sc-run" type="button">run</button></div>
+</div>
+</template>

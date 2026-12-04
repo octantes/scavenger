@@ -16,6 +16,9 @@ name.addEventListener('click', () => emit(name.textContent, name));
 </script>
 </template>
 
+<!-- optional: static markup shown in the library shelf; the inserted component still uses the template above -->
+<!-- <template data-scv-preview="hello"><div class="h">hello <b>world</b></div></template> -->
+
 <script type="scv/node" data-scv-node>
 defineNode({
   name: 'twice',

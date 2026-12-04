@@ -94,3 +94,21 @@ fileIn.addEventListener('change', async () => {
 show(); setPlayBtn();
 </script>
 </template>
+
+<template data-scv-preview="store-audio">
+<div class="au">
+  <div class="au-lab" data-scv-slot="label">audio</div>
+  <div class="au-panel">
+    <div class="au-name" data-au="name">ambient loop</div>
+    <div class="au-bar" data-au="bar"><div class="au-fill" data-au="fill" style="width:38%"></div></div>
+    <div class="au-time"><span data-au="cur">0:42</span><span class="au-idx" data-au="idx">1 / 4</span><span data-au="dur">1:52</span></div>
+  </div>
+  <div class="au-ctrl">
+    <button type="button" class="au-btn" data-au="back" title="previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm10.5 0L9 12l7.5 6z"/></svg></button>
+    <button type="button" class="au-btn" data-au="add" title="add audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg></button>
+    <button type="button" class="au-btn" data-au="play" title="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path data-au="playicon" d="M8 5v14l11-7z"/></svg></button>
+    <button type="button" class="au-btn" data-au="stop" title="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg></button>
+    <button type="button" class="au-btn" data-au="fwd" title="next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h-2v12h2zM7.5 6 15 12l-7.5 6z"/></svg></button>
+  </div>
+</div>
+</template>

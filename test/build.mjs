@@ -2,6 +2,7 @@
 
 import { launchChrome, connect, MIN_TOOL_COUNT } from './_cdp.mjs';
 import { stripComments, buildBookmarklet } from './rebuild-kernel.mjs';
+import { catalogPath, libraryFiles, syncCatalog } from './build-catalog.mjs';
 import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -76,6 +77,23 @@ let decodeParses = true; try { new Function(decoded); } catch (e) { decodeParses
 ok(decodeParses, 'decoded bookmarklet parses as valid JS');
 // wasStale is the real signal - self-heal writes fix, but run that had to heal is flagged so ci catches forgotten git add
 ok(!wasStale, 'bookmarklet.js was already in sync with kernel.js (no self-heal needed this run)');
+
+// examples/catalog.js - generated from every library file, metadata and inert previews only
+const catStale = syncCatalog();
+const catalogSrc = readFileSync(catalogPath, 'utf8');
+global.window = {};
+try { new Function(catalogSrc)(); } catch (e) { ok(false, 'catalog parses: ' + e.message); }
+const cat = global.window.scvExamplesCatalog || [];
+const files = libraryFiles();
+ok(!catStale, 'examples/catalog.js was already in sync with examples/ (no self-heal needed this run)');
+ok(files.every(f => cat.some(e => e.file === f)), 'every library html file under examples/ is catalogued');
+ok(!cat.some(e => e.file === 'template.html'), 'authoring starter template is not in the library');
+ok(cat.length === 26 && cat.filter(e => e.group === 'components').length === 22 && cat.filter(e => e.group === 'nodes').length === 4, 'catalog has every library definition with tools as components');
+ok(cat.every(e => e.preview && !JSON.stringify(e.preview).includes('<script') && !/\son[a-z]+\s*=/i.test(JSON.stringify(e.preview))), 'catalog carries no executable preview code');
+const previewHtml = name => cat.find(e => e.name === name)?.preview.html || '';
+ok(previewHtml('launchpad').includes('class="pad"') && previewHtml('store-components').includes('class="thumb"') && previewHtml('chart-line').includes('s-line') && previewHtml('script-code').includes('hl-kw'), 'preview fixtures show populated component states');
+ok(previewHtml('store-images').includes('linearGradient') && !previewHtml('store-images').includes('<circle'), 'store images preview keeps its gradient without circle overlays');
+ok(cat.every(e => e.file && typeof e.pick === 'number' && /^[0-9a-f]{8}$/.test(e.hash)), 'catalog entries point at source definitions');
 
 const { pageWsUrl, cleanup } = await launchChrome();
 const { ws, send, waitEvent } = await connect(pageWsUrl);

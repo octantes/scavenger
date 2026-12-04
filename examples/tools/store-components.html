@@ -190,3 +190,27 @@ try { const saved = store.dataset.items ? JSON.parse(unb64(store.dataset.items))
 renderTags(); renderGrid();
 </script>
 </template>
+
+<template data-scv-preview="store-components">
+<div class="cab">
+  <div class="cab-aside">
+    <div class="cab-atitle" data-scv-slot="label">cabinet</div>
+    <div class="tag-list">
+      <div class="tag-row on">all<span class="tag-count">6</span></div>
+      <div class="tag-row">charts<span class="tag-count">2</span></div>
+      <div class="tag-row">audio<span class="tag-count">2</span></div>
+      <div class="tag-row">script<span class="tag-count">2</span></div>
+    </div>
+  </div>
+  <div class="cab-main">
+    <div class="cab-grid" style="grid-template-columns:repeat(3,76px)">
+      <div class="thumb sel"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#202323,#1A1C1C)"><span style="color:#8AB6BB;font-size:10px">⌁</span></div><div class="thumb-name">sparkline</div></div>
+      <div class="thumb"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#252727,#1A1C1C)"><span style="color:#6FAC67;font-size:10px">▥</span></div><div class="thumb-name">candles</div></div>
+      <div class="thumb"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#252727,#1A1C1C)"><span style="color:#986C98;font-size:10px">♪</span></div><div class="thumb-name">sampler</div></div>
+      <div class="thumb"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#202323,#1A1C1C)"><span style="color:#8AB6BB;font-size:10px">≡</span></div><div class="thumb-name">track</div></div>
+      <div class="thumb"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#252727,#1A1C1C)"><span style="color:#986C98;font-size:10px">&lt;/&gt;</span></div><div class="thumb-name">code</div></div>
+      <div class="thumb"><div class="thumb-box" style="display:grid;place-items:center;background:linear-gradient(145deg,#252727,#1A1C1C)"><span style="color:#8AB6BB;font-size:10px">#</span></div><div class="thumb-name">note</div></div>
+    </div>
+  </div>
+</div>
+</template>

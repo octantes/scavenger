@@ -93,3 +93,16 @@ ta.addEventListener('paste', e => { e.preventDefault(); document.execCommand('in
 render(); syncScroll();
 </script>
 </template>
+
+<template data-scv-preview="script-markdown">
+<div class="sc">
+  <div class="sc-lab" data-scv-slot="label">note</div>
+  <div class="sc-editor">
+    <div class="sc-gutter"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span></div>
+    <div class="sc-surface">
+      <div class="sc-syn"><div class="syntax-inner"><div><span class="md-marker">#</span> <span class="md-h1">patch notes</span></div><div><span class="md-marker">-</span> <span class="md-bold">tempo</span> follows the transport</div><div><span class="md-marker">-</span> <span class="md-code">shift + drag</span> for fine tune</div><div><span class="md-marker">&gt;</span> <span class="md-q">wire a value to preview</span></div><div><span class="md-marker">`</span><span class="md-code">code</span><span class="md-marker">`</span> and <span class="md-marker">**</span><span class="md-bold">bold</span><span class="md-marker">**</span> text</div></div></div>
+      <textarea class="sc-ta" spellcheck="false" wrap="off" data-scv-slot="note"></textarea>
+    </div>
+  </div>
+</div>
+</template>

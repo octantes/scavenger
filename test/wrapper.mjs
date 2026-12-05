@@ -315,20 +315,29 @@ try {
     const r = { before, after: saved.items, drawer, drawerW, ...at };
     return [r.before === 1 && r.after === 2 && r.drawer === false && centeredIn(at.box, at.frame, drawerW), r];
   });
-  await run('library drawer keeps one inset on every edge', async () => {
+  await run('library drawer flows as one continuous grid without section headers', async () => {
     await js(`if (document.getElementById('library-drawer').hidden) document.getElementById('board-library').click()`); await wait(600);
     const r = await js(`(() => {
-      const d = document.getElementById('library-drawer'), g = document.getElementById('drawer-grid');
+      const d = document.getElementById('library-drawer'), g = document.getElementById('drawer-grid'), n = document.getElementById('drawer-note'), h = d.querySelector('.drawer-head');
       g.scrollTop = g.scrollHeight;
       const dr = d.getBoundingClientRect(), rects = [...g.querySelectorAll('.lib-card')].map(c => c.getBoundingClientRect());
+      const pad = parseFloat(getComputedStyle(g).paddingTop);
+      g.scrollTop = 0;
+      const heads = [...g.querySelectorAll('.library-section')].filter(el => getComputedStyle(el).display !== 'none').length;
+      const groups = [...g.querySelectorAll('.library-group')];
+      const boxes = groups.map(k => k.getBoundingClientRect());
       return {
         bottom: dr.bottom - Math.max(...rects.map(x => x.bottom)),
         left: Math.min(...rects.map(x => x.left)) - dr.left,
-        pad: parseFloat(getComputedStyle(g).paddingBottom)
+        note: n.hidden ? null : n.getBoundingClientRect().top - h.getBoundingClientRect().bottom,
+        pad, heads, groups: groups.map(x => x.className.replace('library-group library-group-', '')),
+        between: boxes.length > 1 ? boxes[1].top - boxes[0].bottom : null,
+        within: groups.length ? parseFloat(getComputedStyle(groups[0]).rowGap) : null
       };
     })()`);
     await js(`document.getElementById('drawer-close').click()`); await wait(300);
-    return [Math.abs(r.bottom - r.pad) <= 1 && Math.abs(r.left - r.pad) <= 1, r];
+    const contiguous = r.heads === 0 && r.groups.join() === 'components,nodes' && Math.abs(r.between - r.within) <= 1;
+    return [Math.abs(r.bottom - r.pad) <= 1 && Math.abs(r.left - r.pad) <= 1 && (r.note === null || Math.abs(r.note - r.pad) <= 1) && contiguous, r];
   });
   await run('library press creates a draft and inserts the selected node', async () => {
     await navAway('#studio/library');

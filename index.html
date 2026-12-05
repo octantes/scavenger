@@ -575,7 +575,7 @@
   .drawer-head .btn { padding: .4rem .7rem; }
   .drawer-head #drawer-close { width: 32px; height: 32px; padding: 0; justify-content: center; }
   .drawer-head #drawer-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .drawer-note { flex: none; margin: 10px var(--drawer-pad) 0; }
+  .drawer-note { flex: none; margin: var(--drawer-pad) var(--drawer-pad) 0; }
   .drawer-grid { --library-col: 170px; --library-gap: 10px; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--library-gap); align-content: start; padding: var(--drawer-pad); }
   .library-drop-overlay { position: absolute; inset: 0; z-index: 62; pointer-events: none; }
   .library-drop-overlay.active { pointer-events: auto; }
@@ -1971,23 +1971,23 @@
     card.addEventListener('dragend', () => { card.classList.remove('dragging'); libDragId = null; libraryDropOverlay.hidden = true; });
     return card;
   }
-  function librarySections(list) {
+  function librarySections(list, withHeads = true) {
     const out = [];
     for (const group of ['components', 'nodes']) {
       const items = list.filter(e => e.group === group).sort((a, b) => a.title.localeCompare(b.title));
       if (!items.length) continue;
-      const head = document.createElement('h3'); head.className = 'library-section'; head.textContent = group;
+      if (withHeads) { const head = document.createElement('h3'); head.className = 'library-section'; head.textContent = group; out.push(head); }
       const grid = document.createElement('div');
       grid.className = 'library-group library-group-' + group;
       grid.append(...items.map(makeLibraryCard));
-      out.push(head, grid);
+      out.push(grid);
     }
     return out;
   }
   async function renderLibraryDrawer() {
     if (libraryDrawer.hidden) return;
     libraryNote($('drawer-note'));
-    $('drawer-grid').replaceChildren(...librarySections(await loadLibrary()));
+    $('drawer-grid').replaceChildren(...librarySections(await loadLibrary(), false));
   }
   async function renderLibraryView(seq) {
     const catalog = libraryCatalog();

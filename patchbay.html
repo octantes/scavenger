@@ -1,6 +1,6 @@
 <!DOCTYPE html>  <!-- scavenge.ar - © 2026 octantes.ar - SPDX-License-Identifier: Apache-2.0 -->
 
-<html lang="en" data-scv-runtime="2.0.0">
+<html lang="en" data-scv-runtime="2.0.1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,7 @@
 <style id="scv-runtime-css">
 :root[data-scv-runtime], scv-patchbay { /* theme enforced by token tests - on element, never themes host page */
 
-  --scv-theme: 2.0.0; /* marks theme sheet for saves, wherever host loaded it */
+  --scv-theme: 2.0.1; /* marks theme sheet for saves, wherever host loaded it */
   --font-mono: 'SF Mono', 'Consolas', 'Menlo', 'DejaVu Sans Mono', monospace;
 
   --output:            #986C98;
@@ -1558,7 +1558,7 @@ const SHADOW_CSS = `
 
 const sheet = css => { const s = new CSSStyleSheet(); s.replaceSync(css); return s; };
 let _shadowSheet = null;
-const VERSION = '2.0.0'; // written into every save - never read from page
+const VERSION = '2.0.1'; // written into every save - never read from page
 
 const THEME_TOKENS = [ // theme's own - tokens tier and saver both check this list
   '--output', '--input', '--danger', '--success',
@@ -1774,17 +1774,25 @@ PB.use((pb, kit) => {
     else pb.setView(view.x - e.deltaX, view.y - e.deltaY);
   }, { passive: false });
 
-  let pan = null; // middle drag
+  let pan = null, panned = 0; // middle drag - panned: when a drag that moved ended
   pb.addEventListener('pointerdown', e => {
     if (e.button !== 1 || kit.patchbayOfEvent(e) !== pb) return;
     e.preventDefault();
-    pan = { id: e.pointerId, x: e.clientX - view.x, y: e.clientY - view.y };
+    pan = { id: e.pointerId, x: e.clientX - view.x, y: e.clientY - view.y, sx: e.clientX, sy: e.clientY, moved: false };
     pb.setPointerCapture(e.pointerId);
   });
-  pb.addEventListener('pointermove', e => { if (pan?.id === e.pointerId) pb.setView(e.clientX - pan.x, e.clientY - pan.y); });
-  const endPan = e => { if (pan?.id === e.pointerId) pan = null; };
+  pb.addEventListener('pointermove', e => {
+    if (pan?.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > 3) pan.moved = true;
+    pb.setView(e.clientX - pan.x, e.clientY - pan.y);
+  });
+  const endPan = e => { if (pan?.id !== e.pointerId) return; if (pan.moved) panned = performance.now(); pan = null; };
   pb.addEventListener('pointerup', endPan);
   pb.addEventListener('pointercancel', endPan);
+  // linux pastes the primary selection on middle release - a pan is not a paste; a still middle click still pastes
+  const panning = () => pan?.moved || performance.now() - panned < 400;
+  pb.addEventListener('mouseup', e => { if (e.button === 1 && panning()) e.preventDefault(); });
+  pb.addEventListener('paste', e => { if (panning()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   apply();
 
   const far = new IntersectionObserver(es => es.forEach(e => e.target.states?.[e.isIntersecting ? 'delete' : 'add']('far')), { root: pb, rootMargin: '100%' }); // a viewport each side - restored before it can reach screen
@@ -1822,9 +1830,9 @@ kit.pageSheet(DOC_CSS);
 
 const HOVER_TAGS = 'div, a, span, p, h1, h2, h3, h4, h5, h6, img, button, input, textarea, select, label, li, td, th, video, canvas, svg';
 const HOVER_CSS = sheet(`
-:is(${HOVER_TAGS}):hover { outline: 1px dashed var(--output) !important; background: var(--selection) !important; cursor: crosshair !important; }
-:is(${HOVER_TAGS}):has(:is(${HOVER_TAGS}):hover) { background: none !important; }
-`); // component shadows, edit mode only - innermost wire end lights up
+:is(${HOVER_TAGS}):hover { outline: 1px dashed var(--output) !important; cursor: crosshair !important; }
+:is(${HOVER_TAGS}):hover:not(:has(:is(${HOVER_TAGS}):hover)) { box-shadow: inset 0 0 0 100vmax var(--selection) !important; }
+`); // component shadows, edit mode only - innermost wire end lights up: tint laid over its own background, never replacing it
 
 const CHROME_CSS = sheet(`
 .cables { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 101; }

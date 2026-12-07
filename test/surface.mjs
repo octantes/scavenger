@@ -289,7 +289,7 @@ try {
     const saves = await saveFrom(['quine', 'publish']);
     for (const kind of ['quine', 'publish']) {
       const r = await opened(path.slice(7) + '-' + kind, saves?.[kind] || '');
-      ok(r?.stamp === '2.0.0' && r.themed && r.routed === 'v' && r.studio === (kind === 'quine' ? 'function' : 'undefined'), `${path} ${kind}: saved file starts on its own, themed, routes, stamped 2.0.0 (${JSON.stringify(r)})`);
+      ok(r?.stamp === '2.0.1' && r.themed && r.routed === 'v' && r.studio === (kind === 'quine' ? 'function' : 'undefined'), `${path} ${kind}: saved file starts on its own, themed, routes, stamped 2.0.0 (${JSON.stringify(r)})`);
       ok(uncaught.length === 0, `${path} ${kind}: saved file opens with no page errors (${uncaught.join(' | ')})`);
     }
   }
@@ -389,7 +389,7 @@ try {
   ok(themeCount === 1 && ltHead.includes('--scv-theme') && !ltHead.includes('/pieces/theme.css') && ltHead.includes(HAND[2]),
     `linked theme inlined once, its link dropped, other hand-added head kept (${themeCount} themes, link kept ${ltHead.includes('/pieces/theme.css')})`);
   const ltr = await opened('linked-theme', lt, false);
-  ok(ltr?.themed && ltr.stamp === '2.0.0' && uncaught.length === 0, `linked theme: saved file opens themed (${JSON.stringify(ltr)} ${uncaught.join(' | ')})`);
+  ok(ltr?.themed && ltr.stamp === '2.0.1' && uncaught.length === 0, `linked theme: saved file opens themed (${JSON.stringify(ltr)} ${uncaught.join(' | ')})`);
 
   // in-page mount reads none of the host's head, however much the host put there
   await nav(base + '/mount/head-host');

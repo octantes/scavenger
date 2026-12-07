@@ -1247,7 +1247,7 @@ try {
     const d = await Promise.race([got, new Promise(r => setTimeout(() => r(null), 500))]); f.remove();
     return d && { version: d.version, channels: d.channels.map(c => c.name + (c.emits ? '>' : '') + (c.receives ? '<' : '') + (c.ports.length ? '@' + c.ports.join('|') : '')).sort().join(), nodes: d.nodes.map(n => n.type + ':' + n.inputs.map(p => p.name + '/' + (p.type || '')).join() + '>' + n.outputs.map(p => p.name).join()).sort().join() };
   })()`);
-  ok(described?.version === '2.0.0' && described.channels === 'price<@in,verdict><@out' && described.nodes === 'accumulator:>,ds-port:in/text>out', `describe lists channels with ports and node types with declared ports (${JSON.stringify(described)})`);
+  ok(described?.version === '2.0.1' && described.channels === 'price<@in,verdict><@out' && described.nodes === 'accumulator:>,ds-port:in/text>out', `describe lists channels with ports and node types with declared ports (${JSON.stringify(described)})`);
 
   const lent = await js(`(async () => {
     const kit = customElements.get('scv-patchbay').kit, own = { id: 'host' };

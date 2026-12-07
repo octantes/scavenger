@@ -1151,6 +1151,26 @@ try {
     await key('Tab'); await key('a', CTRL); const edit = await js(`T.pb.selection().length`);
     return [use === 0 && edit === 1, [use, edit]];
   });
+  await run('a middle-drag pan is never a paste; a still middle click still is', async () => {
+    const paste = `(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'https://ex.com/pan'); T.pb.shadowRoot.querySelector('.layer').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, composed: true, cancelable: true })); return T.pb.querySelectorAll('.scv-link-card').length; })()`;
+    const mid = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'middle', buttons: type === 'mouseReleased' ? 0 : 4, clickCount: 1 });
+    const before = await js(`T.pb.querySelectorAll('.scv-link-card').length`);
+    await mid('mousePressed', 700, 700); for (let i = 1; i <= 4; i++) await mid('mouseMoved', 700 + i * 20, 700 + i * 10); await mid('mouseReleased', 780, 740);
+    const panned = await js(paste);
+    await js('new Promise(r => setTimeout(r, 500))');
+    await mid('mousePressed', 700, 700); await mid('mouseReleased', 700, 700);
+    const still = await js(paste);
+    return [panned === before && still === before + 1, [before, panned, still]];
+  });
+  await run('edit hover tints the innermost element over its own background, ancestors keep theirs', async () => {
+    const at = await js(`(async () => { const tag = T.comp('hv2', '<style>.box{background:rgb(200,0,0);padding:20px;display:block;width:120px}.in{background:rgb(0,0,200);display:block}</style><div class="box"><span class="in">inner</span></div>'); const it = T.item('<' + tag + ' data-scv-id="h2"></' + tag + '>', 300, 1100); it.scrollIntoView({ block: 'center' }); await T.frame(); await T.frame();
+      const sr = it.firstElementChild.shadowRoot, b = sr.querySelector('.box').getBoundingClientRect(), i = sr.querySelector('.in').getBoundingClientRect(); return [b.x + 5, b.y + 5, i.x + 5, i.y + 5]; })()`);
+    const look = `(() => { const sr = T.pb.querySelector('[data-scv-id=h2]').shadowRoot, cs = el => getComputedStyle(sr.querySelector(el)); return [cs('.box').backgroundColor, cs('.box').boxShadow !== 'none', cs('.in').backgroundColor, cs('.in').boxShadow !== 'none'].join('|'); })()`;
+    await mouse('mouseMoved', at[2], at[3]); await frames(); const inner = await js(look);
+    await mouse('mouseMoved', at[0], at[1]); await frames(); const outer = await js(look);
+    const ok = inner === 'rgb(200, 0, 0)|false|rgb(0, 0, 200)|true' && outer === 'rgb(200, 0, 0)|true|rgb(0, 0, 200)|false';
+    return [ok, [inner, outer]];
+  });
   await run('only http links become cards, and their text stays text', async () => {
     const r = await js(`(async () => { const layer = T.pb.shadowRoot.querySelector('.layer'), paste = t => { const dt = new DataTransfer(); dt.setData('text/plain', t); layer.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, composed: true, cancelable: true })); };
       const before = T.pb.querySelectorAll('.scv-link-card').length;

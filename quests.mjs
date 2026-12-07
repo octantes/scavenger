@@ -14,7 +14,7 @@ import { createHash } from 'crypto';
 
 const BROWSER_UA          = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'; // fallback ua when no de-headlessed chrome ua yet
 
-const SCV_QUESTS_VERSION  = '2.0.0';             // server version - logged at boot and served at get /version
+const SCV_QUESTS_VERSION  = '2.0.1';             // server version - logged at boot and served at get /version
 const QUESTS_FILE         = 'quests.json';       // persisted quests json file name
 const COMPONENT_DIR       = 'component';         // harvest - quests write each component to readable html here
 const ASSET_CACHE_MAX     = 200;                 // proxied component assets kept in memory (evict oldest past this)

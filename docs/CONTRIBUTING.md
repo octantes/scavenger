@@ -7,6 +7,7 @@ This project is **feature-frozen**: new capabilities land as new files, never as
 - **Zero dependencies, forever** - no npm, no buildstep, no framework. Every file ships alone and boots on its own.
 - **State is a function of the document** - all persistent state serializes into the DOM, and runtime JS is working memory rebuilt at boot and folded back at save. Never introduce a hidden state model.
 - **No CSS in JS** - appearance lives in stylesheets or `<style>` tags, while JS carries only geometry and state. The only exceptions, by design, are measurement probes and generated artifacts.
+- **The studio's blank board is `patchbay.html`** - `index.html` carries it base64 in `#blank-board`; re-embed it after any patchbay change (the build tier fails until you do).
 - In `patchbay.html`, the **blocks only ever point one way**: the runtime references nothing above it, the canvas references only the runtime, and the studio drives both only while authoring.
 - **The kernel is a microkernel** - A tiny privileged core with every tool as a userland process on top. Stopping a process runs its teardown and unsubscribes its bus handlers, so a tool leaves nothing behind - adding one is a single register() call.
 - **The [suite](#testing) is the build** - `node test/all.mjs` gates every merge, reading stable values only, never mid-transition opacity or width, and rebuilding the bookmarklet.

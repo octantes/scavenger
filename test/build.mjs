@@ -96,6 +96,11 @@ ok(previewHtml('store-images').includes('linearGradient') && !previewHtml('store
 ok(cat.every(e => e.file && typeof e.pick === 'number' && /^[0-9a-f]{8}$/.test(e.hash)), 'catalog entries point at source definitions');
 const previewFields = cat.flatMap(e => (e.preview.html || '').match(/<(?:input|select|textarea)\b[^>]*>/gi) || []);
 ok(previewFields.every(tag => /\b(?:id|name)\s*=/i.test(tag)), 'preview form fields are named (no autofill warning)');
+// the studio's blank board is patchbay.html itself - a new board starts on the runtime this checkout ships
+{
+  const raw = (readFileSync(join(root, 'index.html'), 'utf8').match(/id="blank-board">([^<]*)</) || [])[1] || '';
+  ok(Buffer.from(raw.trim(), 'base64').equals(readFileSync(join(root, 'patchbay.html'))), 'index.html blank-board is the current patchbay.html (re-embed it as base64 after any patchbay change)');
+}
 const lazyImgs = readFileSync(join(root, 'index.html'), 'utf8').match(/<img\b[^>]*\bloading\s*=\s*["']lazy["'][^>]*>/gi) || [];
 ok(lazyImgs.length > 0 && lazyImgs.every(tag => /\bwidth\s*=/i.test(tag) && /\bheight\s*=/i.test(tag)), 'lazy images declare intrinsic dimensions');
 

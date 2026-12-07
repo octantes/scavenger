@@ -315,6 +315,20 @@ try {
     const r = { before, after: saved.items, drawer, drawerW, ...at };
     return [r.before === 1 && r.after === 2 && r.drawer === false && centeredIn(at.box, at.frame, drawerW), r];
   });
+  await run('backslash leaves the board alone and brings the studio back, from the wrapper and from inside the board', async () => {
+    const key = async () => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: '\\', code: 'Backslash', text: type === 'keyDown' ? '\\' : undefined, windowsVirtualKeyCode: 220 }); await wait(250); };
+    const look = () => js(`(() => { const v = document.getElementById('board-view'); return { only: v.classList.contains('board-only'), bar: getComputedStyle(v.querySelector('.topbar')).display, drawer: getComputedStyle(document.getElementById('library-drawer')).display }; })()`);
+    await js(`document.getElementById('board-frame').focus()`); await key();
+    const inside = await look();
+    await key();
+    const back = await look();
+    await js(`document.activeElement.blur(); document.body.focus()`);
+    await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '\\\\', bubbles: true }))`); await wait(150);
+    const outside = await look();
+    await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '\\\\', bubbles: true }))`); await wait(150);
+    const r = { inside, back, outside, last: await look() };
+    return [r.inside.only && r.inside.bar === 'none' && r.inside.drawer === 'none' && !r.back.only && r.back.bar !== 'none' && r.outside.only && !r.last.only, r];
+  });
   await run('library drawer flows as one continuous grid without section headers', async () => {
     await js(`if (document.getElementById('library-drawer').hidden) document.getElementById('board-library').click()`); await wait(600);
     const r = await js(`(() => {

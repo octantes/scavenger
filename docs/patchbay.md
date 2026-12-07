@@ -45,6 +45,8 @@ The distinction matters because a **publish** export strips away the editing lay
 
 `Ctrl` is `Cmd` on macOS, except `Ctrl + Wheel`.
 
+In the studio (`index.html`), `\` leaves the board alone on screen, hiding the top bar and the library drawer, and brings them back. It works with focus on the board or on the studio, and never while typing into a field.
+
 The canvas pans by transform, so find-in-page (`Ctrl + F`) won't scroll an off-screen match into view. `Ctrl + Wheel` zooms on macOS too, since a trackpad pinch arrives as one.
 
 Copy, paste, drop and duplicate share one path, so a copy pasted into another patchbay arrives complete (wires inside the copy keep connecting, channel names already used on the canvas are renamed to prevent cross-wiring). A pasted link becomes a styled card the quest server can upgrade with metadata, and a pasted or dropped image is stored only once in the file.

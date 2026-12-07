@@ -414,6 +414,7 @@
   }
   .view.board .topbar { display: flex; }
   .view.board.loading .topbar { visibility: hidden; }
+  .view.board.board-only .topbar, .view.board.board-only .library-drawer { display: none; } /* \\ leaves the board alone on screen */
   .view.board .topbar .brand { flex: none; }
   .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; min-width: 0; }
   .board-title-wrap { flex: 1 1 auto; width: auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
@@ -1327,7 +1328,11 @@
     else if (dialog.open) closeDialog(dialog);
   };
   $('dialog-backdrop').addEventListener('click', closeTopDialog);
+  // board only: backslash hides the topbar and drawer, from the wrapper or from inside the board (the bridge forwards it)
+  const editable = t => !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.localName || ''));
+  const toggleBoardOnly = () => { const v = $('board-view'); if (v.hidden) return; v.classList.toggle('board-only'); frame.focus(); };
   document.addEventListener('keydown', e => {
+    if (e.key === '\\' && !e.ctrlKey && !e.metaKey && !e.altKey && !editable(e.target)) { e.preventDefault(); toggleBoardOnly(); return; }
     if (e.key === 'Escape' && document.querySelector('dialog.studio-dialog[open]')) { e.preventDefault(); closeTopDialog(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('quick-import-file').click(); }
   });
@@ -1398,6 +1403,11 @@
     pb.setZoom(pb.zoom * (1 - e.deltaY * 0.001), e.clientX, e.clientY);
   }, { capture: true, passive: false });
   function send(m) { parent.postMessage(Object.assign({ scvShelf: 1 }, m), '*'); }
+  document.addEventListener('keydown', function (e) { // board only - the wrapper owns the toggle, typing into a field never triggers it
+    var t = e.composedPath ? e.composedPath()[0] : e.target;
+    if (e.key !== '\\\\' || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.localName || '')))) return;
+    e.preventDefault(); e.stopPropagation(); send({ type: 'board-only' });
+  }, true);
   var shelfToken = '__SCV_SHELF_TOKEN__';
   var authoredMarkers = function (text) {
     return /<template[^>]+data-scv-comp/i.test(text) || /<script[^>]*type=['"]scv\\/node['"][^>]*data-scv-node/i.test(text);
@@ -2201,6 +2211,7 @@
     if (!current || e.source !== frame.contentWindow) return;
     const active = activeSave;
     if (d.type === 'ready') { frameReady = true; updateButtons(); flushPendingImport(); }
+    else if (d.type === 'board-only') toggleBoardOnly();
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
     else if (d.type === 'authored') {
       if (d.token !== frameToken) return;

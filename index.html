@@ -1246,7 +1246,7 @@
   const DB = 'scav-studio';
   let dbPromise = null, blankPromise = null, bmSource = '';
   let current = null, dirty = false, saving = false, frameReady = false, shelfTab = 'drafts', dragId = null;
-  let libDragId = null, frameToken = '', pendingImport = null, selfSaved = false;
+  let libDragId = null, frameToken = '', pendingImport = null, selfSaving = false, selfSaved = false;
   let toastTimer = 0, shelfRender = 0;
   let lastHash = location.hash, leavingBoard = false;
   let routeChain = Promise.resolve(), routeSeq = 0, activeSave = null;
@@ -1636,7 +1636,7 @@
 
   function showFrame(html) {
     cancelActiveSave('board changed during save');
-    frameReady = false; dirty = false; saving = false; selfSaved = false; updateButtons();
+    frameReady = false; dirty = false; saving = false; selfSaving = false; selfSaved = false; updateButtons();
     frameToken = uid(); importWaiters.clear();
     // a fresh browsing context each time: reusing one re-registers patchbay's canvas addon on every load,
     // so two wheel handlers fight over the view and panning stops after a little movement
@@ -2264,7 +2264,7 @@
     if (d.type === 'ready') { frameReady = true; updateButtons(); flushPendingImport(); }
     else if (d.type === 'board-only') toggleBoardOnly();
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
-    else if (d.type === 'clean' && !saving) { dirty = false; selfSaved = true; updateButtons(); } // a board that keeps itself saved says so
+    else if (d.type === 'clean' && !saving) { selfSaving = true; if (dirty) selfSaved = true; dirty = false; updateButtons(); } // a board that keeps itself saved says so - at boot, and after each save
     else if (d.type === 'authored') {
       if (d.token !== frameToken) return;
       caught(() => addAuthoredText(d.text, d.name))();
@@ -2336,8 +2336,11 @@
   async function hashChanged() {
     const target = location.hash;
     if (leavingBoard) return;
-    // a board that saved itself during the visit is saved once more on the way out, so the shelf's copy and thumbnail catch up
-    if (current && selfSaved && !dirty && !saving && frameReady && !boardView.hidden && target !== lastHash) { selfSaved = false; await askSave('quine').catch(err => console.debug('studio: closing save', err)); }
+    // a board that keeps itself saved is never asked about: changed during the visit, it is saved once more on the way out, so the shelf's copy and thumbnail catch up
+    if (current && selfSaving && (dirty || selfSaved) && !saving && frameReady && !boardView.hidden && target !== lastHash) {
+      selfSaved = false; dirty = false;
+      await askSave('quine').catch(err => console.debug('studio: closing save', err));
+    }
     if (current && dirty && !boardView.hidden && target !== lastHash) {
       leavingBoard = true;
       let leave = false;

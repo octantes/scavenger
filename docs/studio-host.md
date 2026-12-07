@@ -26,7 +26,7 @@ Records keep the studio's shape: `{ id, title, kind, blob, thumb, order, created
 
 `page(html, rec)` is the host's last word on the page: add a head, a meta naming the board, swap a runtime. The studio's bridge is added after it. `sandbox: null` drops the sandbox so the board can reach the host's origin - only for hosts that trust their boards.
 
-A board that keeps itself saved (it writes its own file as it changes) posts `{ scvShelf: 1, type: 'clean' }` to its parent after each save. The studio then stops counting it as unsaved, and when you leave the board it saves it once more through the host, so the shelf's copy and thumbnail catch up.
+A board that keeps itself saved (it writes its own file as it changes) posts `{ scvShelf: 1, type: 'clean' }` to its parent once when it boots and after each save. The studio then never asks about unsaved changes for it: the save button follows its messages, and when you leave a board that changed during the visit - saved by itself or not yet - the studio saves it once more through the host, quietly, so the shelf's copy and thumbnail catch up.
 
 ## The rail and the shelf
 

@@ -970,6 +970,24 @@ try {
     const last = await js(`__host.puts.at(-1)`);
     return [dirtyLabel === 'unsaved' && cleanLabel === 'saved' && last.id === 'host-untitled-board-1' && /data-scv-id="z"/.test(last.html || '') && (await js(`__host.puts.length`)) === before + 1, { dirtyLabel, cleanLabel, before, last: last && last.id }];
   });
+  await run('host: a self-saving board left right after an edit is saved quietly, never asked about', async () => {
+    await js(`location.hash = '#board/host-untitled-board-1'`); await wait(1500);
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(200);
+    const before = await js(`__host.puts.length`);
+    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:40px;top:40px'; it.innerHTML = '<b data-scv-id="q">q</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await wait(200);
+    const dirtyLabel = await js(`document.getElementById('board-save-label').textContent`);
+    await js(`location.hash = '#studio/drafts'`); await wait(1500);
+    const r = await js(`({ asked: !!document.querySelector('dialog.studio-dialog[open]'), shelf: !document.getElementById('studio-view').hidden, last: __host.puts.at(-1), n: __host.puts.length })`);
+    return [dirtyLabel === 'unsaved' && !r.asked && r.shelf && r.n === before + 1 && /data-scv-id="q"/.test(r.last.html || ''), { dirtyLabel, asked: r.asked, shelf: r.shelf, before, n: r.n }];
+  });
+  await run('host: a self-saving board left unchanged is not saved again', async () => {
+    await js(`location.hash = '#board/host-untitled-board-1'`); await wait(1500);
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(200);
+    const before = await js(`__host.puts.length`);
+    await js(`location.hash = '#studio/drafts'`); await wait(1200);
+    const n = await js(`__host.puts.length`);
+    return [n === before, { before, n }];
+  });
   for (const [w, h] of [[700, 800], [340, 700]]) await run(`host: the rail tiles at ${w}px, host row on top, host tabs below`, async () => {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300);
     const r = await js(`(() => { const rail = document.querySelector('.rail').getBoundingClientRect(); const box = el => el.getBoundingClientRect();

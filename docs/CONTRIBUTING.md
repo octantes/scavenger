@@ -38,7 +38,7 @@ The `build` tier compares `bookmarklet.js` against a fresh compile of `kernel.js
 | `live-emit` | ✓ | The `quest live-emit` tool end to end (+ no zombie emit after destroy). |
 | `patchbay` | ✓ | Runtime: routing, nodes, pulses, clock, quests, components, saves and exports. |
 | `studio` | ✓ | Editing with real pointer and key events: modes, gestures, cables, undo, import, paste, drop, live reload. |
-| `wrapper` | ✓ | `index.html` only: boot-time state, shelf header, rail, drops, renames, bookmarklet dialogs, drag chip, inline favicon, save queue. |
+| `wrapper` | ✓ | `index.html` only: boot-time state, shelf header, rail, drops, renames, bookmarklet dialogs, drag chip, inline favicon, save queue, and an embedding host (storage, frame, rail, tabs). |
 | `fractal` | ✓ | A patch (component + node group) re-harvested from its own publish & quine, pasted into a fresh patchbay - nodes kept, publish-hidden nodes visible again. |
 | `adversarial` | ✓ | Cycles, self-wires, throwing mutators, XSS, malformed input - no crash, still functional. |
 | `connectivity` | ✓ | The seams: patchbay<>quests, kernel>patchbay (clipboard), kernel>quests (grammar). |

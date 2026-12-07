@@ -20,8 +20,27 @@ const FILES = {
 };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp' };
 let bmFetches = 0, questFetches = 0, exampleFetches = 0, serveCatalog = true;
+// a host page: the studio with an embedding host in front of it (docs/studio-host.md) - storage in memory, its own rail section, tab, catalog section and page hook
+const HOST = `<script>
+  window.__host = { puts: [], pages: 0, rendered: 0 };
+  const boards = new Map([['first', { id: 'first', title: 'first', kind: 'draft', blob: { text: () => fetch('/patchbay.html').then(r => r.text()) }, thumb: '', order: 0, created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z', deletedAt: null }]]);
+  let lib = [];
+  window.scvStudioHost = {
+    home: 'studio', sandbox: null,
+    boards: { all: async () => [...boards.values()], get: async id => boards.get(id), purge: async ids => ids.forEach(id => boards.delete(id)),
+      put: async r => { __host.puts.push({ id: r.id, html: r.blob instanceof Blob ? await r.blob.text() : null }); boards.set(r.id, r); } },
+    library: { all: async () => lib, put: async e => { lib = [...lib.filter(x => x.id !== e.id), e]; }, delete: async ids => { lib = lib.filter(x => !ids.includes(x.id)); } },
+    newId: (title, list) => 'host-' + title.replace(/[^a-z]+/g, '-') + '-' + list.length,
+    catalog: [{ id: 'h1', group: 'components', section: 'hosted', name: 'hostcomp', title: 'hostcomp', sub: 'host', family: 'components:hostcomp', file: 'host', source: '<template data-scv-comp="hostcomp"><b>h</b></template>', preview: { kind: 'component', css: '', html: '<b>h</b>' } }],
+    page: async (html, rec) => { __host.pages++; return html.replace(/<head>/i, '<head><meta name="host-page" content="' + rec.id + '">'); },
+    rail: el => { el.innerHTML = '<h4>hosted</h4><a class="tab" id="host-link" href="#elsewhere">elsewhere project <span class="count">7</span></a>'; },
+    tabs: [{ id: 'assets', label: 'assets', count: () => 3, render: grid => { __host.rendered++; const p = document.createElement('p'); p.id = 'asset-view'; p.textContent = 'assets here'; grid.append(p); } }],
+  };
+</script>
+`;
 const srv = createServer((req, res) => {
   const path = req.url.split('?')[0];
+  if (path === '/host.html') { res.setHeader('content-type', 'text/html'); return res.end(readFileSync(join(root, 'index.html'), 'utf8').replace('<script id="scv-app">', HOST + '<script id="scv-app">')); }
   let name = FILES[path];
   if (!name && path.startsWith('/examples/') && !path.includes('..')) name = path.slice(1);
   if (!name || (name.endsWith('catalog.js') && !serveCatalog)) { res.statusCode = 404; return res.end(); }
@@ -918,6 +937,49 @@ try {
     })()`);
     return [r.beforeVictim?.text === r.afterVictim?.text && r.beforeOpen?.text === r.afterOpen?.text && r.toast !== 'saved' && r.toast !== 'pwned', r];
   });
+
+  // an embedding host: storage, frame, rail, tabs, catalog
+  await send('Page.navigate', { url: `${base}/host.html` }); await wait(1100);
+  await run('host: no hash opens the shelf on the host boards, with its rail section and tab', async () => {
+    const r = await js(`({ studio: !document.getElementById('studio-view').hidden, cards: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent).join(), host: document.getElementById('host-link')?.textContent, assets: document.querySelector('#rail-tabs [data-tab=assets]')?.textContent, hostActive: document.getElementById('host-link').classList.contains('active') })`);
+    return [r.studio && r.cards === 'first' && /elsewhere/.test(r.host) && r.assets === 'assets 3' && !r.hostActive, r];
+  });
+  await run('host: a host tab owns the shelf at #studio/<id>', async () => {
+    await js(`location.hash = '#studio/assets'`); await wait(400);
+    const r = await js(`({ view: document.getElementById('asset-view')?.textContent, title: document.getElementById('shelf-title').textContent, active: document.querySelector('#rail-tabs [data-tab=assets]').classList.contains('active'), drafts: document.querySelector('.rail .tab[data-tab=drafts]').classList.contains('active'), newBoard: document.getElementById('new-board').hidden, rendered: __host.rendered })`);
+    return [r.view === 'assets here' && r.title === 'assets' && r.active && !r.drafts && r.newBoard && r.rendered === 1, r];
+  });
+  await run('host: catalog entries with a section get their own library section first', async () => {
+    await js(`location.hash = '#studio/library'`); await wait(500);
+    const r = await js(`[...document.querySelectorAll('.library-section')].map(h => h.textContent).join()`);
+    return [r === 'hosted,components,nodes', r];
+  });
+  await run('host: a new board takes the host id, opens unsandboxed through the page hook', async () => {
+    await js(`location.hash = '#studio/drafts'`); await wait(400);
+    await js(`document.getElementById('new-board').click()`); await wait(1500);
+    const r = await js(`({ hash: location.hash, sandbox: document.getElementById('board-frame').hasAttribute('sandbox'), meta: document.getElementById('board-frame').contentDocument?.querySelector('meta[name=host-page]')?.content, put: __host.puts.map(p => p.id).join(), pages: __host.pages })`);
+    return [r.hash === '#board/host-untitled-board-1' && !r.sandbox && r.meta === 'host-untitled-board-1' && r.put === 'host-untitled-board-1' && r.pages === 1, r];
+  });
+  await run('host: a board that keeps itself saved clears unsaved, and is saved once more on the way out', async () => {
+    const label = () => js(`document.getElementById('board-save-label').textContent`);
+    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:10px;top:10px'; it.innerHTML = '<b data-scv-id="z">z</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await wait(300);
+    const dirtyLabel = await label();
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(300);
+    const cleanLabel = await label(), before = await js(`__host.puts.length`);
+    await js(`location.hash = '#studio/drafts'`); await wait(1500);
+    const last = await js(`__host.puts.at(-1)`);
+    return [dirtyLabel === 'unsaved' && cleanLabel === 'saved' && last.id === 'host-untitled-board-1' && /data-scv-id="z"/.test(last.html || '') && (await js(`__host.puts.length`)) === before + 1, { dirtyLabel, cleanLabel, before, last: last && last.id }];
+  });
+  for (const [w, h] of [[700, 800], [340, 700]]) await run(`host: the rail tiles at ${w}px, host row on top, host tabs below`, async () => {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300);
+    const r = await js(`(() => { const rail = document.querySelector('.rail').getBoundingClientRect(); const box = el => el.getBoundingClientRect();
+      const parts = [...document.querySelectorAll('.rail > *')].filter(el => getComputedStyle(el).display !== 'none' && el.localName !== 'h4' && !el.matches('input[type=file]')).flatMap(el => getComputedStyle(el).display === 'contents' ? [...el.children].filter(c => getComputedStyle(c).display !== 'none' && !c.matches('h4, input[type=file]')) : [el]).map(box);
+      const overlap = parts.some((a, i) => parts.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+      const host = box(document.getElementById('rail-host')), tabs = box(document.getElementById('rail-tabs')), drafts = box(document.querySelector('.rail .tab[data-tab=drafts]'));
+      return { overlap, inside: parts.every(p => p.left >= rail.left - 1 && p.right <= rail.right + 1), order: host.bottom <= drafts.top && tabs.top >= drafts.bottom, n: parts.length }; })()`);
+    return [!r.overlap && r.inside && r.order, r];
+  });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
 
   ok(uncaught.length === 0, `no uncaught errors (${uncaught.slice(0, 3)})`);
 } catch (e) {

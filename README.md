@@ -82,6 +82,7 @@ The complete model is detailed in **[security](docs/security.md)**
 | [Authoring](docs/authoring.md) | Writing custom logic nodes and components as plain `.html` files |
 | [Security](docs/security.md) | The write-gate, SSRF pinning, profile modes and live-emit |
 | [Contract](docs/contract.md) | The stable embed/extend boundary - what's frozen from 2.0 |
+| [Studio host](docs/studio-host.md) | Embedding the studio: your own storage, board frame, rail section and tabs |
 | [Contributing](docs/CONTRIBUTING.md) | Working on scavenger - the 21-tier testing suite, the laws |
 | [Examples](examples) | A curated library of ready-made nodes, components and tools |
 

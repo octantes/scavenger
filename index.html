@@ -733,6 +733,32 @@
     }
     #shelf-search, #shelf-sort { display: none; }
   }
+  /* host parts of the rail - empty and hidden unless an embedding host fills them */
+  .rail .rail-host, .rail .rail-tabs { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .rail .rail-host[hidden], .rail .rail-tabs[hidden] { display: none; }
+  @media (max-width: 760px) {
+    .rail:has(> .rail-host:not([hidden])) {
+      grid-template-rows: repeat(3, auto);
+      grid-template-areas: "host host host host host" "drafts library find export clear" "trash sort sort import clear";
+    }
+    .rail:has(> .rail-tabs:not([hidden])) {
+      grid-template-rows: repeat(3, auto);
+      grid-template-areas: "drafts library find export clear" "trash sort sort import clear" "more more more more more";
+    }
+    .rail:has(> .rail-host:not([hidden])):has(> .rail-tabs:not([hidden])) {
+      grid-template-rows: repeat(4, auto);
+      grid-template-areas: "host host host host host" "drafts library find export clear" "trash sort sort import clear" "more more more more more";
+    }
+    .rail .rail-host { grid-area: host; }
+    .rail .rail-tabs { grid-area: more; }
+    .rail .rail-host, .rail .rail-tabs { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .rail .rail-host .tab, .rail .rail-tabs .tab { width: auto; flex: none; gap: 10px; max-width: 60vw; }
+  }
+  @media (max-width: 350px) {
+    .rail:has(> .rail-host:not([hidden])) { grid-template-areas: "host host host host" "drafts library export clear" "trash import import clear"; }
+    .rail:has(> .rail-tabs:not([hidden])) { grid-template-areas: "drafts library export clear" "trash import import clear" "more more more more"; }
+    .rail:has(> .rail-host:not([hidden])):has(> .rail-tabs:not([hidden])) { grid-template-areas: "host host host host" "drafts library export clear" "trash import import clear" "more more more more"; }
+  }
   @media (max-width: 386px) {
     #studio-quests, #empty-quests { width: 36px; padding: .5rem; justify-content: center; }
     #studio-quests .bm-word, #empty-quests .bm-word { display: none; }
@@ -838,10 +864,12 @@
   </div>
   <div class="studio-body">
     <aside class="rail">
+      <div class="rail-host" id="rail-host" hidden></div>
       <h4>boards</h4>
       <a class="tab" data-tab="drafts" href="#studio/drafts">drafts <span class="count" id="count-drafts">0</span></a>
       <a class="tab" data-tab="library" href="#studio/library">library <span class="count" id="count-library">0</span></a>
       <a class="tab" data-tab="trash" href="#studio/trash">trash <span class="count" id="count-trash">0</span></a>
+      <div class="rail-tabs" id="rail-tabs" hidden></div>
       <h4>find</h4>
       <input class="field" id="shelf-search" type="search" placeholder="find a board" aria-label="find a board">
       <select class="field" id="shelf-sort" aria-label="sort boards">
@@ -1203,10 +1231,22 @@
   const LIB_TRUST = 'library files are inert until used - once dropped, their code runs in the board, so add only files you trust';
   const LIB_MISSING = 'put examples/ beside index.html, or use the hosted studio, to see the built-in library';
   const LIB_LOCAL = 'built-in files cannot be read from file: here - use the hosted studio or serve this folder over http';
+  // an embedding host can take over storage, the frame and the rail - read once, before anything runs; see docs/studio-host.md
+  const host = Object.assign({}, window.scvStudioHost), hostTabs = Array.isArray(host.tabs) ? host.tabs : [];
+  if (typeof host.rail === 'function') { $('rail-host').hidden = false; host.rail($('rail-host')); } // the host's own section, above the boards
+  if (hostTabs.length) { // host tabs sit under the board tabs and route as #studio/<id>
+    $('rail-tabs').hidden = false;
+    $('rail-tabs').append(...hostTabs.map(t => {
+      const a = document.createElement('a'), count = document.createElement('span');
+      a.className = 'tab'; a.dataset.tab = t.id; a.href = '#studio/' + encodeURIComponent(t.id);
+      count.className = 'count'; a.append(document.createTextNode((t.label || t.id) + ' '), count);
+      return a;
+    }));
+  }
   const DB = 'scav-studio';
   let dbPromise = null, blankPromise = null, bmSource = '';
   let current = null, dirty = false, saving = false, frameReady = false, shelfTab = 'drafts', dragId = null;
-  let libDragId = null, frameToken = '', pendingImport = null;
+  let libDragId = null, frameToken = '', pendingImport = null, selfSaved = false;
   let toastTimer = 0, shelfRender = 0;
   let lastHash = location.hash, leavingBoard = false;
   let routeChain = Promise.resolve(), routeSeq = 0, activeSave = null;
@@ -1374,13 +1414,14 @@
       tx.onabort = () => reject(tx.error || new Error('storage aborted'));
     });
   }
-  const allBoards = () => ask('boards', 'readonly', s => s.getAll());
-  const getBoard = id => ask('boards', 'readonly', s => s.get(id));
-  const putBoard = b => ask('boards', 'readwrite', s => s.put(b));
-  const allLibrary = () => ask('library', 'readonly', s => s.getAll());
-  const putLibrary = e => ask('library', 'readwrite', s => s.put(e));
-  const deleteLibrary = ids => ask('library', 'readwrite', s => ids.forEach(id => s.delete(id)));
-  const purge = ids => new Promise((resolve, reject) => {
+  const hb = host.boards, hl = host.library; // host storage replaces this browser's, whole - records keep the same shape
+  const allBoards = () => hb ? hb.all() : ask('boards', 'readonly', s => s.getAll());
+  const getBoard = id => hb ? hb.get(id) : ask('boards', 'readonly', s => s.get(id));
+  const putBoard = b => hb ? hb.put(b) : ask('boards', 'readwrite', s => s.put(b));
+  const allLibrary = () => hl ? hl.all() : ask('library', 'readonly', s => s.getAll());
+  const putLibrary = e => hl ? hl.put(e) : ask('library', 'readwrite', s => s.put(e));
+  const deleteLibrary = ids => hl ? hl.delete(ids) : ask('library', 'readwrite', s => ids.forEach(id => s.delete(id)));
+  const purge = ids => hb ? hb.purge(ids) : new Promise((resolve, reject) => {
     openDB().then(db => {
       const tx = db.transaction('boards', 'readwrite');
       ids.forEach(id => tx.objectStore('boards').delete(id));
@@ -1595,12 +1636,12 @@
 
   function showFrame(html) {
     cancelActiveSave('board changed during save');
-    frameReady = false; dirty = false; saving = false; updateButtons();
+    frameReady = false; dirty = false; saving = false; selfSaved = false; updateButtons();
     frameToken = uid(); importWaiters.clear();
     // a fresh browsing context each time: reusing one re-registers patchbay's canvas addon on every load,
     // so two wheel handlers fight over the view and panning stops after a little movement
     const fresh = frame.cloneNode(false);
-    fresh.setAttribute('sandbox', 'allow-scripts allow-downloads');
+    if (host.sandbox !== null) fresh.setAttribute('sandbox', host.sandbox ?? 'allow-scripts allow-downloads'); // a host may run boards on its own origin
     frame.replaceWith(fresh); frame = fresh;
     // srcdoc adds no history entry; the sandbox keeps the board off the wrapper origin
     frame.srcdoc = withBridge(html, frameToken);
@@ -1641,7 +1682,7 @@
 
   async function newRecord(kind, blob, title, extra = {}) {
     const list = await allBoards();
-    const rec = Object.assign({ id: uid(), title: title || 'untitled board', kind, blob,
+    const rec = Object.assign({ id: (host.newId && await host.newId(title || 'untitled board', list)) || uid(), title: title || 'untitled board', kind, blob,
       thumb: '', order: list.length, created: now(), updated: now(), deletedAt: null }, extra);
     await putBoard(rec);
     return rec;
@@ -1791,7 +1832,7 @@
         hash, source: defSource(el, defName), preview: previewOfDef(el, group, defName), created: now() };
     }).filter(Boolean);
   };
-  const libraryCatalog = () => Array.isArray(window.scvExamplesCatalog) ? window.scvExamplesCatalog : [];
+  const libraryCatalog = () => [...(Array.isArray(host.catalog) ? host.catalog : []), ...(Array.isArray(window.scvExamplesCatalog) ? window.scvExamplesCatalog : [])];
   const libraryNote = el => {
     const fallback = !libraryCatalog().length ? LIB_MISSING : location.protocol === 'file:' ? LIB_LOCAL : '';
     el.hidden = false;
@@ -1983,8 +2024,9 @@
   }
   function librarySections(list, withHeads = true) {
     const out = [];
-    for (const group of ['components', 'nodes']) {
-      const items = list.filter(e => e.group === group).sort((a, b) => a.title.localeCompare(b.title));
+    const sections = [...new Set([...list.map(e => e.section).filter(Boolean), 'components', 'nodes'])]; // an entry's own section goes first
+    for (const group of sections) {
+      const items = list.filter(e => (e.section || e.group) === group).sort((a, b) => a.title.localeCompare(b.title));
       if (!items.length) continue;
       if (withHeads) { const head = document.createElement('h3'); head.className = 'library-section'; head.textContent = group; out.push(head); }
       const grid = document.createElement('div');
@@ -2020,7 +2062,7 @@
     const seq = ++shelfRender;
     shelfTab = tab;
     closeExportDialog();
-    document.querySelectorAll('.rail .tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+    document.querySelectorAll('.rail .tab[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
     $('shelf-title').textContent = tab;
     $('new-board').hidden = tab !== 'drafts';
     $('import-board').hidden = tab !== 'drafts';
@@ -2035,12 +2077,20 @@
     $('empty-text').textContent = tab === 'trash' ? 'deleted boards can be restored from here'
       : 'create a board, then go grab something from the web';
     grid.replaceChildren();
+    const own = hostTabs.find(t => t.id === tab);
+    if (own) { // a host tab owns the shelf below its title
+      $('shelf-title').textContent = own.label || own.id;
+      $('studio-bookmarklet').hidden = true; $('studio-quests').hidden = true;
+      await own.render(grid, { toast, seq: () => seq === shelfRender });
+      return;
+    }
     if (tab === 'library') { await renderLibraryView(seq); return; }
     const all = await editableRecords();
     if (seq !== shelfRender) return;
     $('count-drafts').textContent = all.filter(r => matches('drafts', r)).length;
     $('count-trash').textContent = all.filter(r => matches('trash', r)).length;
     $('count-library').textContent = (await loadLibrary()).length;
+    for (const t of hostTabs) if (t.count) Promise.resolve(t.count()).then(n => { const c = document.querySelector('.rail-tabs [data-tab="' + CSS.escape(t.id) + '"] .count'); if (c) c.textContent = n; }, err => console.debug('studio: host count', err));
     const q = $('shelf-search').value.trim().toLowerCase();
     let list = all.filter(r => matches(tab, r) && (!q || r.title.toLowerCase().includes(q)));
     const sort = $('shelf-sort').value;
@@ -2126,7 +2176,8 @@
     showBoardTitle(rec.title);
     $('board-back').setAttribute('href', '#studio/drafts');
     try {
-      const html = await rec.blob.text();
+      let html = await rec.blob.text();
+      if (host.page) html = await host.page(html, rec); // the host's last word on the page, before the bridge
       if (seq !== routeSeq) return;
       current = rec;
       showFrame(html);
@@ -2213,6 +2264,7 @@
     if (d.type === 'ready') { frameReady = true; updateButtons(); flushPendingImport(); }
     else if (d.type === 'board-only') toggleBoardOnly();
     else if (d.type === 'dirty' && !saving) { dirty = true; updateButtons(); }
+    else if (d.type === 'clean' && !saving) { dirty = false; selfSaved = true; updateButtons(); } // a board that keeps itself saved says so
     else if (d.type === 'authored') {
       if (d.token !== frameToken) return;
       caught(() => addAuthoredText(d.text, d.name))();
@@ -2259,13 +2311,14 @@
     libraryDrawer.hidden = true; libraryDropOverlay.hidden = true; libDragId = null;
     const hash = location.hash.replace(/^#\/?/, '');
     const parts = hash.split('/').filter(Boolean);
-    const view = parts[0] === 'studio' ? 'studio' : parts[0] === 'board' ? 'board' : 'show';
+    const view = parts[0] === 'studio' ? 'studio' : parts[0] === 'board' ? 'board' : host.home === 'studio' || !showView ? 'studio' : 'show';
     document.documentElement.classList.toggle('in-app', view !== 'show');
-    showView.hidden = view !== 'show'; studioView.hidden = view !== 'studio'; boardView.hidden = view !== 'board';
+    if (showView) showView.hidden = view !== 'show';
+    studioView.hidden = view !== 'studio'; boardView.hidden = view !== 'board';
     if (view === 'show') { if (typeof fitScreen === 'function') fitScreen(); return; }
     if (view === 'studio') {
       current = null; frameReady = false; saving = false; updateButtons();
-      const tab = parts[1] === 'trash' ? 'trash' : parts[1] === 'library' ? 'library' : 'drafts';
+      const tab = ['trash', 'library', ...hostTabs.map(t => t.id)].includes(parts[1]) ? parts[1] : 'drafts';
       await renderShelf(tab);
       return;
     }
@@ -2283,6 +2336,8 @@
   async function hashChanged() {
     const target = location.hash;
     if (leavingBoard) return;
+    // a board that saved itself during the visit is saved once more on the way out, so the shelf's copy and thumbnail catch up
+    if (current && selfSaved && !dirty && !saving && frameReady && !boardView.hidden && target !== lastHash) { selfSaved = false; await askSave('quine').catch(err => console.debug('studio: closing save', err)); }
     if (current && dirty && !boardView.hidden && target !== lastHash) {
       leavingBoard = true;
       let leave = false;
@@ -2401,7 +2456,7 @@
     const out = [];
     for (const rec of list) {
       const row = Object.assign({}, rec);
-      if (row.blob) row.blob = await encode(row.blob);
+      if (row.blob) row.blob = await encode(row.blob instanceof Blob ? row.blob : new Blob([await row.blob.text()], { type: 'text/html' }));
       out.push(row);
     }
     downloadBlob(new Blob([JSON.stringify({ app: 'scav-studio', version: 2, boards: out, library: await allLibrary() }, null, 2)], { type: 'application/json' }), 'scav-studio-backup.json');

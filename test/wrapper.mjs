@@ -71,6 +71,7 @@ const js = async expr => {
   if (r.result?.exceptionDetails) return { threw: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text };
   return r.result?.result?.value;
 };
+const until = async (expr, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await js(`(() => { try { return !!(${expr}); } catch { return false; } })()`) === true) return true; await wait(100); } return false; }; // a slow runner gets the time it needs, a fast one doesn't wait
 const watchImport = () => js(`(() => {
   if (window.__libWatch) removeEventListener('message', window.__libWatch);
   window.__libBox = null;
@@ -425,8 +426,8 @@ try {
     return [r.added && r.repeated && r.versioned && r.builtinDedup && r.renamed && r.gone && r.hasLib && r.backupHasBoards, r];
   });
   await run('authored drop on board auto-adds to library without duplicate', async () => {
-    await fresh('#studio/drafts'); await wait(700);
-    await js(`document.getElementById('new-board').click()`); await wait(2000);
+    await fresh('#studio/drafts'); await until(`!document.getElementById('new-board').hidden`);
+    await js(`document.getElementById('new-board').click()`); await until(`document.getElementById('board-frame').contentDocument?.querySelector('scv-patchbay')?.layer`);
     const rect = await js(`(() => { const r = document.getElementById('board-frame').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
     await js(`window.__authMsgs=[];addEventListener('message',e=>{if(e.data&&e.data.scvShelf===1&&e.data.type==='authored')window.__authMsgs.push(e.data.name)})`);
     const dir = mkdtempSync(join(tmpdir(), 'scv-drag-')), file = join(dir, 'dragged-widget.html');
@@ -435,7 +436,7 @@ try {
       const data = { items: [], files: [file], dragOperationsMask: 1 };
       for (let pass = 0; pass < 2; pass++) {
         for (const type of ['dragEnter', 'dragOver', 'drop']) await send('Input.dispatchDragEvent', { type, x: rect.x, y: rect.y, data });
-        await wait(1200);
+        await until(`window.__authMsgs.length > ${pass}`); await wait(300); // the library write follows the message
       }
       const r = await js(`(async () => {
         const db = await new Promise((res, rej) => { const r = indexedDB.open('scav-studio', 2); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -939,52 +940,52 @@ try {
   });
 
   // an embedding host: storage, frame, rail, tabs, catalog
-  await send('Page.navigate', { url: `${base}/host.html` }); await wait(1100);
+  await send('Page.navigate', { url: `${base}/host.html` }); await until(`document.querySelectorAll('.board-card').length && document.querySelector('#rail-tabs [data-tab=assets]')`);
   await run('host: no hash opens the shelf on the host boards, with its rail section and tab', async () => {
     const r = await js(`({ studio: !document.getElementById('studio-view').hidden, cards: [...document.querySelectorAll('.board-card .board-title')].map(e => e.textContent).join(), host: document.getElementById('host-link')?.textContent, assets: document.querySelector('#rail-tabs [data-tab=assets]')?.textContent, hostActive: document.getElementById('host-link').classList.contains('active') })`);
     return [r.studio && r.cards === 'first' && /elsewhere/.test(r.host) && r.assets === 'assets 3' && !r.hostActive, r];
   });
   await run('host: a host tab owns the shelf at #studio/<id>', async () => {
-    await js(`location.hash = '#studio/assets'`); await wait(400);
+    await js(`location.hash = '#studio/assets'`); await until(`document.getElementById('asset-view')`);
     const r = await js(`({ view: document.getElementById('asset-view')?.textContent, title: document.getElementById('shelf-title').textContent, active: document.querySelector('#rail-tabs [data-tab=assets]').classList.contains('active'), drafts: document.querySelector('.rail .tab[data-tab=drafts]').classList.contains('active'), newBoard: document.getElementById('new-board').hidden, rendered: __host.rendered })`);
     return [r.view === 'assets here' && r.title === 'assets' && r.active && !r.drafts && r.newBoard && r.rendered === 1, r];
   });
   await run('host: catalog entries with a section get their own library section first', async () => {
-    await js(`location.hash = '#studio/library'`); await wait(500);
+    await js(`location.hash = '#studio/library'`); await until(`document.querySelectorAll('.library-section').length >= 3`);
     const r = await js(`[...document.querySelectorAll('.library-section')].map(h => h.textContent).join()`);
     return [r === 'hosted,components,nodes', r];
   });
   await run('host: a new board takes the host id, opens unsandboxed through the page hook', async () => {
-    await js(`location.hash = '#studio/drafts'`); await wait(400);
-    await js(`document.getElementById('new-board').click()`); await wait(1500);
+    await js(`location.hash = '#studio/drafts'`); await until(`!document.getElementById('new-board').hidden`);
+    await js(`document.getElementById('new-board').click()`); await until(`document.getElementById('board-frame').contentDocument?.querySelector('scv-patchbay')?.layer && __host.puts.length`);
     const r = await js(`({ hash: location.hash, sandbox: document.getElementById('board-frame').hasAttribute('sandbox'), meta: document.getElementById('board-frame').contentDocument?.querySelector('meta[name=host-page]')?.content, put: __host.puts.map(p => p.id).join(), pages: __host.pages })`);
     return [r.hash === '#board/host-untitled-board-1' && !r.sandbox && r.meta === 'host-untitled-board-1' && r.put === 'host-untitled-board-1' && r.pages === 1, r];
   });
   await run('host: a board that keeps itself saved clears unsaved, and is saved once more on the way out', async () => {
     const label = () => js(`document.getElementById('board-save-label').textContent`);
-    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:10px;top:10px'; it.innerHTML = '<b data-scv-id="z">z</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await wait(300);
+    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:10px;top:10px'; it.innerHTML = '<b data-scv-id="z">z</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await until(`document.getElementById('board-save-label').textContent === 'unsaved'`);
     const dirtyLabel = await label();
-    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(300);
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await until(`document.getElementById('board-save-label').textContent === 'saved'`);
     const cleanLabel = await label(), before = await js(`__host.puts.length`);
-    await js(`location.hash = '#studio/drafts'`); await wait(1500);
+    await js(`location.hash = '#studio/drafts'`); await until(`!document.getElementById('studio-view').hidden && __host.puts.length > ${before}`);
     const last = await js(`__host.puts.at(-1)`);
     return [dirtyLabel === 'unsaved' && cleanLabel === 'saved' && last.id === 'host-untitled-board-1' && /data-scv-id="z"/.test(last.html || '') && (await js(`__host.puts.length`)) === before + 1, { dirtyLabel, cleanLabel, before, last: last && last.id }];
   });
   await run('host: a self-saving board left right after an edit is saved quietly, never asked about', async () => {
-    await js(`location.hash = '#board/host-untitled-board-1'`); await wait(1500);
-    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(200);
+    await js(`document.getElementById('board-frame').__stale = true; location.hash = '#board/host-untitled-board-1'`); await until(`!document.getElementById('board-frame').__stale && document.getElementById('board-frame').contentDocument?.querySelector('scv-patchbay')?.layer`);
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await until(`document.getElementById('board-save-label').textContent === 'saved'`);
     const before = await js(`__host.puts.length`);
-    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:40px;top:40px'; it.innerHTML = '<b data-scv-id="q">q</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await wait(200);
+    await js(`(() => { const d = document.getElementById('board-frame').contentDocument; const it = d.createElement('scv-item'); it.style.cssText = 'left:40px;top:40px'; it.innerHTML = '<b data-scv-id="q">q</b>'; d.querySelector('scv-patchbay').append(it); return 1; })()`); await until(`document.getElementById('board-save-label').textContent === 'unsaved'`);
     const dirtyLabel = await js(`document.getElementById('board-save-label').textContent`);
-    await js(`location.hash = '#studio/drafts'`); await wait(1500);
+    await js(`location.hash = '#studio/drafts'`); await until(`document.querySelector('dialog.studio-dialog[open]') || (!document.getElementById('studio-view').hidden && __host.puts.length > ${before})`);
     const r = await js(`({ asked: !!document.querySelector('dialog.studio-dialog[open]'), shelf: !document.getElementById('studio-view').hidden, last: __host.puts.at(-1), n: __host.puts.length })`);
     return [dirtyLabel === 'unsaved' && !r.asked && r.shelf && r.n === before + 1 && /data-scv-id="q"/.test(r.last.html || ''), { dirtyLabel, asked: r.asked, shelf: r.shelf, before, n: r.n }];
   });
   await run('host: a self-saving board left unchanged is not saved again', async () => {
-    await js(`location.hash = '#board/host-untitled-board-1'`); await wait(1500);
-    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await wait(200);
+    await js(`document.getElementById('board-frame').__stale = true; location.hash = '#board/host-untitled-board-1'`); await until(`!document.getElementById('board-frame').__stale && document.getElementById('board-frame').contentDocument?.querySelector('scv-patchbay')?.layer`);
+    await js(`document.getElementById('board-frame').contentWindow.eval("parent.postMessage({ scvShelf: 1, type: 'clean' }, '*')")`); await until(`document.getElementById('board-save-label').textContent === 'saved'`);
     const before = await js(`__host.puts.length`);
-    await js(`location.hash = '#studio/drafts'`); await wait(1200);
+    await js(`location.hash = '#studio/drafts'`); await until(`!document.getElementById('studio-view').hidden`); await wait(500); // a stray save would land right after the switch
     const n = await js(`__host.puts.length`);
     return [n === before, { before, n }];
   });

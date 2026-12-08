@@ -2,6 +2,8 @@
 
 I strongly recommend downloading the HTML files and actually going through these steps. You'll get a much better understanding of what scav can do from **five minutes of playing with it** than from anything I can write here.
 
+I tried to write it so five minutes gets you started, but there's a lot to cover - bear with me, I promise it's worth it.
+
 1. Launch `patchbay.html` in your browser (needs a 2024 onward version) by double-clicking it or through `file://`
 2. Use the right-click menu or keybinds to spawn nodes, wire them and toggle between use and edit modes
 

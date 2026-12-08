@@ -6,9 +6,11 @@
 
 **scavenger is a substrate for portable web tools.** Anything you build with scav becomes portable by definition, exporting into a single, standalone HTML file that works anywhere. No packages, no build step, no framework, no account, and *nothing phoning home* unless you explicitly want it to.
 
-**Start with the [tutorial](docs/tutorial.md)** - it teaches the loop, brings in live data through quests, extends the patchbay with your own nodes and components, and sets up the kernel to run anywhere. I tried to write it so five minutes gets you started, but there's a lot to cover - bear with me, I promise it's worth it.
+**Start with the [tutorial](docs/tutorial.md)** - if you want to embed the tools in your projects, the tutorial teaches the full loop: bringing in live data through quests, extending the patchbay with your own nodes and components, and setting up the kernel to run anywhere.
 
-**Then open the [studio](https://octantes.github.io/scavenger/#)** - a shelf for your boards, with drafts, a component library and trash, all kept in your browser, portable as a JSON file. For deeper reading, you can find the reference manuals, contract, security and contributing guides [**here**](#full-documentation).
+**Or open the [studio](https://octantes.github.io/scavenger/#)** - if you simply want to try the project, studio gives you a shelf for your boards: drafts, a component/node library and trash, all kept in your browser, portable as a JSON file. You don't have to download anything to get started!
+
+For deeper reading, you can find the reference manuals, contract, security and contributing guides [**here**](#full-documentation).
 
 ## The Three Tools
 

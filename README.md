@@ -8,7 +8,7 @@
 
 **Start with the [tutorial](docs/tutorial.md)** - it teaches the loop, brings in live data through quests, extends the patchbay with your own nodes and components, and sets up the kernel to run anywhere. I tried to write it so five minutes gets you started, but there's a lot to cover - bear with me, I promise it's worth it.
 
-For deeper reading, you can find the reference manuals, contract, security and contributing guides [**here**](#full-documentation).
+**Then open the [studio](https://octantes.github.io/scavenger/#)** - a shelf for your boards, with drafts, a component library and trash, all kept in your browser, portable as a JSON file. For deeper reading, you can find the reference manuals, contract, security and contributing guides [**here**](#full-documentation).
 
 ## The Three Tools
 

@@ -1852,7 +1852,7 @@ const CHROME_CSS = sheet(`
 .corner[data-c="ne"] { left: 100%; top: 0; cursor: nesw-resize; } .corner[data-c="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
 .lasso { position: absolute; border: 1px dashed var(--input); background: var(--selection); pointer-events: none; z-index: 9998; }
 .tip { position: absolute; z-index: 600; pointer-events: none; background: var(--output); color: var(--background-sunk); padding: 2px 6px;
-  font-size: 10px; font-weight: bold; border-radius: var(--corner-low); text-transform: uppercase; white-space: nowrap; }
+  font-size: 10px; font-weight: bold; border-radius: var(--corner-low); text-transform: uppercase; width: max-content; max-width: 25vw; box-sizing: border-box; } /* a long node label wraps past a quarter of the screen */
 .menu { position: absolute; z-index: 700; display: flex; flex-direction: column; min-width: 140px; }
 .menu button { padding: 6px 8px; border: none; background: var(--background-raised); color: var(--text-base); font: var(--fs-a) var(--font-mono); text-align: left; white-space: nowrap; cursor: pointer;
   transition: color var(--duration-fast) var(--ease-swift); }

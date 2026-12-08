@@ -1151,6 +1151,13 @@ try {
     await key('Tab'); await key('a', CTRL); const edit = await js(`T.pb.selection().length`);
     return [use === 0 && edit === 1, [use, edit]];
   });
+  await run('a long hover label wraps at a quarter of the screen; a short one stays on one line', async () => {
+    const r = await js(`(() => { const tip = T.pb.shadowRoot.querySelector('.tip'), was = [tip.hidden, tip.textContent];
+      tip.hidden = false; tip.textContent = 'short'; const one = tip.getBoundingClientRect().height;
+      tip.textContent = 'a very long node label '.repeat(12); const b = tip.getBoundingClientRect();
+      [tip.hidden, tip.textContent] = was; return { one, w: b.width, h: b.height, max: innerWidth * 0.25 }; })()`);
+    return [r.w <= r.max + 1 && r.h > r.one * 2, r];
+  });
   await run('pb.move moves units by canvas px as one undo step; a shared gesture extends it', async () => {
     const r = await js(`(async () => { const it = T.item('<b data-scv-id="mv">m</b>', 100, 1300), n = T.node('clock', 300, 1300); await T.frame();
       const at = () => [it.style.left, it.style.top, n.style.left, n.style.top].join();

@@ -1,8 +1,9 @@
-# Hosting the studio
+# Studio host - reference manual
 
-`index.html` (the studio: shelf, library, board view) keeps boards in this browser's IndexedDB and opens each board in a sandboxed frame. A host that embeds the studio - a tool that keeps boards as files on a server, a desktop wrapper - can take those parts over without changing the studio: define `window.scvStudioHost` in a script that runs before the studio's own (`<script id="scv-app">`).
+The studio (`index.html`) keeps boards in the browser's IndexedDB and opens each one in a sandboxed frame. A tool built around it - one that keeps boards as files on a server, or a desktop wrapper - **can take those parts over without changing the studio.**
 
-Every field is optional, and the studio reads the object once at boot. Without it nothing changes.
+- Define `window.scvStudioHost` in a script that runs before the studio's own (`<script id="scv-app">`)
+- Every field is optional, and the studio reads the object once at boot - **without it, nothing changes**
 
 ```js
 window.scvStudioHost = {
@@ -14,22 +15,44 @@ window.scvStudioHost = {
   sandbox: null,                     // the board frame's sandbox attribute; null runs boards on the studio's origin
   page(html, rec),                   // the board's html before it goes into the frame - may be async
   rail(el),                          // fills a section at the top of the rail, above the boards
-  tabs: [{ id, label, count(), render(grid, { toast, seq }) }], // shelf tabs under trash, routed as #studio/<id>
+  tabs: [{                           // shelf tabs under trash, routed as #studio/<id>
+    id,                              // the route and the rail tab's key
+    label,                           // the rail tab's text
+    count(),                         // optional number shown on the rail tab
+    render(grid, { toast, seq }),    // fills the shelf's grid; seq() turns false once another route took over
+  }],
 };
 ```
 
 ## Storage
 
-Records keep the studio's shape: `{ id, title, kind, blob, thumb, order, created, updated, deletedAt }`. `blob` is anything with an async `text()` - a `Blob`, or a lazy object that fetches the html when a board is opened, so a shelf can list boards without loading them. `put` receives a real `Blob` whenever the html changed (a save, an import, a new board) and may receive a record whose `blob` is another record's lazy object (a duplicate). `all`, `get`, `put` and `purge(ids)` may all be async. Library entries are stored as given, by `id`.
+Host storage gets **records in the studio's own shape**: `{ id, title, kind, blob, thumb, order, created, updated, deletedAt }`. `all`, `get`, `put` and `purge(ids)` can all be async.
 
-## The board frame
+- `blob` is anything with an async `text()`. A real `Blob` works, and so does a lazy object that fetches the html only when the board opens, so **a shelf can list boards without loading them**
+- `put` gets a real `Blob` whenever the html changed: a save, an import, a new board
+- A duplicate is the exception: its `put` may carry another record's lazy object as its `blob`
+- Library entries are stored as given, by `id`
 
-`page(html, rec)` is the host's last word on the page: add a head, a meta naming the board, swap a runtime. The studio's bridge is added after it. `sandbox: null` drops the sandbox so the board can reach the host's origin - only for hosts that trust their boards.
+## Board frame
 
-A board that keeps itself saved (it writes its own file as it changes) posts `{ scvShelf: 1, type: 'clean' }` to its parent once when it boots and after each save. The studio then never asks about unsaved changes for it: the save button follows its messages, and when you leave a board that changed during the visit - saved by itself or not yet - the studio saves it once more through the host, quietly, so the shelf's copy and thumbnail catch up.
+**`page(html, rec)` is the host's last word on the page** before it goes into the frame. It can add a head, a meta naming the board, or swap in a different runtime. The studio adds its bridge after it.
 
-## The rail and the shelf
+`sandbox: null` drops the sandbox, so boards can reach the host's origin. **Only for hosts that trust their boards** - a board is a program.
 
-`rail(el)` gets an empty element at the top of the rail - a project switcher, an account, a status line. Tabs it adds (`<a class="tab">`) take the rail's look. `tabs` adds shelf views under drafts, library and trash: each gets a rail tab with an optional `count()`, and `render` fills the shelf's grid when its route is open (`seq()` turns false once another route took over). On a narrow screen the rail section takes a scrolling row above the board tabs, and host tabs a row below them.
+Some boards keep themselves saved, writing their own file as they change. Such a board posts `{ scvShelf: 1, type: 'clean' }` to its parent once at boot and again after each save. From then on, **the studio never asks about unsaved changes for it:**
 
-A catalog entry with a `section` gets a library section of its own, listed before components and nodes.
+- The save button follows the board's messages
+- Leaving a board that changed during the visit, saved by itself or not yet, saves it once more through the host's storage, quietly
+- That last save is what keeps the shelf's copy and thumbnail current
+
+## Sections
+
+`rail(el)` gets an empty element at the top of the rail, for **a project switcher, an account, status line**, etc. Links added as `<a class="tab">` take the rail's look.
+
+`tabs` adds the host's own shelf views under drafts, library and trash:
+
+- Each one gets a rail tab, showing the number from `count()` if given
+- `render` fills the shelf's grid when its route opens, and `seq()` turns false once another route has taken over, so a slow render knows to stop
+- On a narrow screen the host's rail section scrolls in a row above the board tabs, and its tabs sit in a row below them
+
+A catalog entry with a `section` gets **a library section of its own**, listed before components and nodes.

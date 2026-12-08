@@ -1090,6 +1090,9 @@
   cards.forEach(card => {
     const img = card.querySelector('.card-cover img[data-gif]');
     if (!img) return;
+    const toPoster = () => { if (!img.src.endsWith(img.dataset.poster)) img.src = img.dataset.poster; }; // a copy shipped without its gifs keeps the posters
+    img.addEventListener('error', toPoster);
+    if (img.complete && !img.naturalWidth && img.getAttribute('src')) toPoster();
     card.addEventListener('pointerenter', () => {
       if (!card.classList.contains('expanded')) img.src = img.dataset.gif;
     });

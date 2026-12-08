@@ -188,6 +188,14 @@ try {
     return [!!last && !last.boot && !last.studio && !last.board && last.noise && last.grid, { samples: s.length, last }];
   });
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: flashProbeId });
+  await run('a landing card whose gif is missing falls back to its poster', async () => {
+    await fresh(''); await until(`document.querySelector('.card-cover img[data-gif]')`);
+    const r = await js(`(async () => { const card = [...document.querySelectorAll('.card-cover img[data-gif]')].map(i => i.closest('#gallery .node')).find(c => c && !c.classList.contains('expanded')), img = card.querySelector('img[data-gif]');
+      img.dataset.gif = 'assets/missing.gif'; card.dispatchEvent(new PointerEvent('pointerenter'));
+      for (let i = 0; i < 40 && !img.src.endsWith(img.dataset.poster); i++) await new Promise(r => setTimeout(r, 50));
+      return { src: img.src.split('/').pop(), poster: img.dataset.poster }; })()`);
+    return [r.poster.endsWith(r.src), r];
+  });
   await clear(); await reload();
 
   await run('shelf header is one 34px row with right-aligned actions', async () => {
@@ -770,7 +778,7 @@ try {
       await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
       questFetches = 0;
       await js(`document.getElementById('empty-quests').click(); document.getElementById('quest-download').click()`);
-      await wait(1200);
+      for (let i = 0; i < 80 && !(readdirSync(dir).includes('quests.mjs') && readFileSync(join(dir, 'quests.mjs'), 'utf8').includes('QuestEngine')); i++) await wait(100); // the file lands when chrome finishes writing it
       const files = readdirSync(dir), source = files.includes('quests.mjs') ? readFileSync(join(dir, 'quests.mjs'), 'utf8') : '';
       const r = { fetches: questFetches, files, hasEngine: source.includes('QuestEngine'), toast: await js(`document.getElementById('toast').textContent`) };
       await js(`document.getElementById('quest-done').click()`);

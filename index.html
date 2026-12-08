@@ -2061,6 +2061,16 @@
     await renderLibraryDrawer();
   }
 
+  async function refreshCounts(seq) { // rail counts: drafts, trash, library and host tabs
+    try {
+      const all = await editableRecords();
+      if (seq !== shelfRender) return;
+      $('count-drafts').textContent = all.filter(r => matches('drafts', r)).length;
+      $('count-trash').textContent = all.filter(r => matches('trash', r)).length;
+      $('count-library').textContent = (await loadLibrary()).length;
+    } catch (err) { console.debug('studio: counts', err); }
+    for (const t of hostTabs) if (t.count) Promise.resolve(t.count()).then(n => { const c = document.querySelector('.rail-tabs [data-tab="' + CSS.escape(t.id) + '"] .count'); if (c) c.textContent = n; }, err => console.debug('studio: host count', err));
+  }
   async function renderShelf(tab) {
     const seq = ++shelfRender;
     shelfTab = tab;
@@ -2080,6 +2090,7 @@
     $('empty-text').textContent = tab === 'trash' ? 'deleted boards can be restored from here'
       : 'create a board, then go grab something from the web';
     grid.replaceChildren();
+    refreshCounts(seq); // every tab's count, whichever view opens first
     const own = hostTabs.find(t => t.id === tab);
     if (own) { // a host tab owns the shelf below its title
       $('shelf-title').textContent = own.label || own.id;
@@ -2090,10 +2101,6 @@
     if (tab === 'library') { await renderLibraryView(seq); return; }
     const all = await editableRecords();
     if (seq !== shelfRender) return;
-    $('count-drafts').textContent = all.filter(r => matches('drafts', r)).length;
-    $('count-trash').textContent = all.filter(r => matches('trash', r)).length;
-    $('count-library').textContent = (await loadLibrary()).length;
-    for (const t of hostTabs) if (t.count) Promise.resolve(t.count()).then(n => { const c = document.querySelector('.rail-tabs [data-tab="' + CSS.escape(t.id) + '"] .count'); if (c) c.textContent = n; }, err => console.debug('studio: host count', err));
     const q = $('shelf-search').value.trim().toLowerCase();
     let list = all.filter(r => matches(tab, r) && (!q || r.title.toLowerCase().includes(q)));
     const sort = $('shelf-sort').value;

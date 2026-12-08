@@ -997,6 +997,12 @@ try {
     const n = await js(`__host.puts.length`);
     return [n === before, { before, n }];
   });
+  await run('host: opening straight on a host tab still fills every rail count', async () => {
+    await send('Page.navigate', { url: `${base}/host.html?first=assets#studio/assets` }); await until(`document.getElementById('asset-view')`);
+    await until(`/3/.test(document.querySelector('#rail-tabs [data-tab=assets]').textContent)`);
+    const r = await js(`({ drafts: document.getElementById('count-drafts').textContent, library: document.getElementById('count-library').textContent, assets: document.querySelector('#rail-tabs [data-tab=assets]').textContent })`);
+    return [r.assets === 'assets 3', r];
+  });
   for (const [w, h] of [[700, 800], [340, 700]]) await run(`host: the rail tiles at ${w}px, host row on top, host tabs below`, async () => {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300);
     const r = await js(`(() => { const rail = document.querySelector('.rail').getBoundingClientRect(); const box = el => el.getBoundingClientRect();

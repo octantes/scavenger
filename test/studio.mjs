@@ -1151,6 +1151,15 @@ try {
     await key('Tab'); await key('a', CTRL); const edit = await js(`T.pb.selection().length`);
     return [use === 0 && edit === 1, [use, edit]];
   });
+  await run('pb.move moves units by canvas px as one undo step; a shared gesture extends it', async () => {
+    const r = await js(`(async () => { const it = T.item('<b data-scv-id="mv">m</b>', 100, 1300), n = T.node('clock', 300, 1300); await T.frame();
+      const at = () => [it.style.left, it.style.top, n.style.left, n.style.top].join();
+      T.pb.move([it, n], 10, 5); const one = at(); T.pb.undo(); const back = at();
+      T.pb.move(it, 4, 0, 'g1'); T.pb.move(it, 4, 0, 'g1'); T.pb.move(it, 4, 0, 'g1'); const dragged = it.style.left; T.pb.undo(); const whole = it.style.left;
+      T.pb.redo(); const again = it.style.left; T.pb.undo();
+      it.remove(); n.remove(); return [one, back, dragged, whole, again]; })()`);
+    return [r[0] === '110px,1305px,310px,1305px' && r[1] === '100px,1300px,300px,1300px' && r[2] === '112px' && r[3] === '100px' && r[4] === '112px', r];
+  });
   await run('a middle-drag pan is never a paste; a still middle click still is', async () => {
     const paste = `(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'https://ex.com/pan'); T.pb.shadowRoot.querySelector('.layer').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, composed: true, cancelable: true })); return T.pb.querySelectorAll('.scv-link-card').length; })()`;
     const mid = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'middle', buttons: type === 'mouseReleased' ? 0 : 4, clickCount: 1 });

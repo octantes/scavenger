@@ -2237,6 +2237,12 @@ const studio = pb => {
     paint();
   };
   pb.removeSelection = () => remove(selection());
+  pb.move = (units, dx, dy, gesture) => { // items and nodes by canvas px, one undo step - calls sharing a gesture extend it, so a drag undoes whole
+    const list = movable([].concat(units).filter(u => isUnit(u) && own(u))); if (!list.length || (!dx && !dy)) return;
+    const key = gesture == null ? null : 'move ' + String(gesture);
+    withUndo(list, 'move', () => list.forEach(u => { u.style.left = px(u, 'left') + dx + 'px'; u.style.top = px(u, 'top') + dy + 'px'; }), key, key != null);
+    paint(); draw();
+  };
   const zorder = d => { const sel = movable(selection()); withUndo(sel, 'z-order', () => sel.forEach(u => { u.style.zIndex = Math.max(0, (parseInt(u.style.zIndex) || (u.localName === 'scv-logic' ? 100 : 1)) + d); })); };
   const nudge = (dx, dy, cells, held) => {
     const sel = movable(selection()); if (!sel.length) return;

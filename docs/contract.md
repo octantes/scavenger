@@ -17,6 +17,7 @@ pb.import(html) / pb.copy() / pb.duplicate()                      // studio
 pb.save(kind) / pb.export(kind)                                   // studio
 pb.spawn(type, x, y) / pb.wire(src, target)                       // studio
 pb.select(elements) / pb.selection() / pb.undo() / pb.redo()      // studio
+pb.move(units, dx, dy, gesture?)                                  // studio
 pb.setMode('use' | 'edit')                                        // studio
 ```
 

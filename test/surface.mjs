@@ -143,7 +143,7 @@ const opened = async (key, text, route = true) => { // saved file on its own - s
 
 const RUNTIME = ['routeSend', 'onRoute', 'invalidate', 'nodeType'];
 const CANVAS = ['setView', 'setZoom'];
-const STUDIO = ['import', 'copy', 'duplicate', 'save', 'export', 'spawn', 'wire', 'select', 'selection', 'undo', 'redo', 'setMode'];
+const STUDIO = ['import', 'copy', 'duplicate', 'save', 'export', 'spawn', 'wire', 'select', 'selection', 'undo', 'redo', 'move', 'setMode'];
 const missing = names => `(() => { const pb = document.querySelector('scv-patchbay'); return ${JSON.stringify(names)}.filter(n => typeof pb[n] !== 'function'); })()`;
 
 try {

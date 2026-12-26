@@ -10,6 +10,8 @@
 
 **Or open the [studio](https://octantes.github.io/scavenger/#)** - if you simply want to try the project, studio gives you a shelf for your boards: drafts, a component/node library and trash, all kept in your browser, portable as a JSON file. You don't have to download anything to get started!
 
+**Or install it from [npm](https://www.npmjs.com/package/@octantes/scavenger)** - `npm install @octantes/scavenger` gives you every tool as a file to serve or embed, and `npx @octantes/scavenger` runs quests. Still zero dependencies: the package is the same files, nothing else.
+
 For deeper reading, you can find the reference manuals, contract, security and contributing guides [**here**](#full-documentation).
 
 ## The Three Tools

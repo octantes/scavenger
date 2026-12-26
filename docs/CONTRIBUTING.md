@@ -4,7 +4,7 @@ This project is **feature-frozen**: new capabilities land as new files, never as
 
 > The kernel toolkit might expand, but the core architecture will remain untouched
 
-- **Zero dependencies, forever** - no npm, no buildstep, no framework. Every file ships alone and boots on its own.
+- **Zero dependencies, forever** - no npm dependencies, no buildstep, no framework. Every file ships alone and boots on its own.
 - **State is a function of the document** - all persistent state serializes into the DOM, and runtime JS is working memory rebuilt at boot and folded back at save. Never introduce a hidden state model.
 - **No CSS in JS** - appearance lives in stylesheets or `<style>` tags, while JS carries only geometry and state. The only exceptions, by design, are measurement probes and generated artifacts.
 - **The studio's blank board is `patchbay.html`** - `index.html` carries it base64 in `#blank-board`; re-embed it after any patchbay change (the build tier fails until you do).

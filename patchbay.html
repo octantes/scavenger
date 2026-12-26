@@ -1,6 +1,6 @@
 <!DOCTYPE html>  <!-- scavenge.ar - © 2026 octantes.ar - SPDX-License-Identifier: Apache-2.0 -->
 
-<html lang="en" data-scv-runtime="2.0.1">
+<html lang="en" data-scv-runtime="2.0.2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,7 @@
 <style id="scv-runtime-css">
 :root[data-scv-runtime], scv-patchbay { /* theme enforced by token tests - on element, never themes host page */
 
-  --scv-theme: 2.0.1; /* marks theme sheet for saves, wherever host loaded it */
+  --scv-theme: 2.0.2; /* marks theme sheet for saves, wherever host loaded it */
   --font-mono: 'SF Mono', 'Consolas', 'Menlo', 'DejaVu Sans Mono', monospace;
 
   --output:            #986C98;
@@ -1558,7 +1558,7 @@ const SHADOW_CSS = `
 
 const sheet = css => { const s = new CSSStyleSheet(); s.replaceSync(css); return s; };
 let _shadowSheet = null;
-const VERSION = '2.0.1'; // written into every save - never read from page
+const VERSION = '2.0.2'; // written into every save - never read from page
 
 const THEME_TOKENS = [ // theme's own - tokens tier and saver both check this list
   '--output', '--input', '--danger', '--success',

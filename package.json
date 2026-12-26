@@ -1,0 +1,29 @@
+{
+  "name": "@octantes/scavenger",
+  "version": "2.0.2",
+  "description": "a substrate for portable web tools: harvest, wire and export single standalone html files",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/octantes/scavenger.git"
+  },
+  "homepage": "https://github.com/octantes/scavenger#readme",
+  "bugs": "https://github.com/octantes/scavenger/issues",
+  "keywords": ["patchbay", "web-components", "portable", "single-file", "no-build", "local-first"],
+  "engines": { "node": ">=21" },
+  "bin": { "scavenger-quests": "quests.mjs" },
+  "exports": {
+    ".": "./quests.mjs",
+    "./*": "./*"
+  },
+  "files": [
+    "index.html",
+    "patchbay.html",
+    "kernel.js",
+    "bookmarklet.js",
+    "quests.mjs",
+    "examples",
+    "docs",
+    "assets/noise.webp"
+  ]
+}
